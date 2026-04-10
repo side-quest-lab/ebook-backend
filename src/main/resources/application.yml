@@ -1,3 +1,29 @@
+server:
+  port: ${SERVER_PORT}
+
 spring:
   application:
-    name: backend
+    name: ebook-backend
+  r2dbc:
+    url: ${SPRING_R2DBC_URL}
+    username: ${SPRING_R2DBC_USERNAME}
+    password: ${SPRING_R2DBC_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_JWT_ISSUER_URI}
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_JWT_SET_URI}
+keycloak:
+  auth-server-url: ${KEYCLOAK_AUTH_SERVER_URL}
+  realm: ${KEYCLOAK_REALM}
+  resource: ${KEYCLOAK_RESOURCE}
+  credentials:
+    secret: ${KEYCLOAK_CREDENTIALS_SECRET}
+  public-client:
+    id: ${KEYCLOAK_PUBLIC_CLIENT_ID}
+  social:
+    google:
+      enabled: ${KEYCLOAK_SOCIAL_GOOGLE_ENABLED}
+    apple:
+      enabled: ${KEYCLOAK_SOCIAL_APPLE_ENABLED}
