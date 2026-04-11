@@ -14,8 +14,6 @@ import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
@@ -68,7 +66,7 @@ public class SecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/swagger-ui/**", "/v3/api-docs/**", "/api/ping",
                                 "/api/auth/login", "/api/auth/callback", "/api/auth/check-authenticated",
-                                "/api/auth/refresh", "/api/auth/logout", "/auth/**")
+                                "/api/auth/refresh", "/api/auth/logout")
                                 .permitAll()
                         .anyExchange()
                                 .authenticated()
@@ -96,11 +94,6 @@ public class SecurityConfig {
                                 .jwtAuthenticationConverter(reactiveJwtAuthenticationConverter())));
 
         return http.build();
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 
     @Bean
