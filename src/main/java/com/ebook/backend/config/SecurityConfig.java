@@ -65,7 +65,7 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/swagger-ui/**", "/v3/api-docs/**", "/api/ping",
-                                "/api/auth/login", "/api/auth/callback", "/api/auth/check-authenticated",
+                                "/api/auth/login", "/api/auth/register",
                                 "/api/auth/refresh", "/api/auth/logout")
                                 .permitAll()
                         .anyExchange()

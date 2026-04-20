@@ -1,82 +1,148 @@
 package com.ebook.backend.common.exception;
 
+import com.ebook.backend.auth.exception.InvalidCredentialsException;
+import com.ebook.backend.auth.exception.UserAlreadyExistsException;
 import com.ebook.backend.common.api_response.ApiResponse;
 import com.ebook.backend.common.api_response.ApiResponseCode;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.bind.support.WebExchangeBindException;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @RestControllerAdvice
+@Order(-2)
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(UserAlreadyExistsException.class)
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleUserAlreadyExists(
+            UserAlreadyExistsException ex,
+            ServerWebExchange exchange) {
+        ApiResponse<Void> response = ApiResponse.error(
+            ApiResponseCode.VALIDATION_ERROR,
+            ex.getMessage()
+        );
+        return Mono.just(ResponseEntity.ok(response));
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleInvalidCredentials(
+            InvalidCredentialsException ex,
+            ServerWebExchange exchange) {
+        ApiResponse<Void> response = ApiResponse.error(
+            ApiResponseCode.UNAUTHORIZED,
+            ex.getMessage()
+        );
+        return Mono.just(ResponseEntity.ok(response));
+    }
+
     @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUnauthorizedException(
-            UnauthorizedException ex, WebRequest request) {
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleUnauthorizedException(
+            UnauthorizedException ex,
+            ServerWebExchange exchange) {
         ApiResponse<Void> response = ApiResponse.error(ApiResponseCode.UNAUTHORIZED, ex.getMessage());
-        return ResponseEntity.ok(response);
+        return Mono.just(ResponseEntity.ok(response));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiResponse<Map<String, String>>> handleIllegalArgumentException(
-            IllegalArgumentException ex, WebRequest request) {
+    public Mono<ResponseEntity<ApiResponse<Map<String, String>>>> handleIllegalArgumentException(
+            IllegalArgumentException ex,
+            ServerWebExchange exchange) {
         Map<String, String> errorDetails = new HashMap<>();
         errorDetails.put("error", ex.getMessage());
-        ApiResponse<Map<String, String>> response = ApiResponse.error(ApiResponseCode.INVALID_REQUEST, ex.getMessage(), errorDetails);
-        return ResponseEntity.ok(response);
+        ApiResponse<Map<String, String>> response = ApiResponse.error(
+            ApiResponseCode.INVALID_REQUEST,
+            ex.getMessage(),
+            errorDetails
+        );
+        return Mono.just(ResponseEntity.ok(response));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(
-            AccessDeniedException ex, WebRequest request) {
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleAccessDeniedException(
+            AccessDeniedException ex,
+            ServerWebExchange exchange) {
         ApiResponse<Void> response = ApiResponse.error(ApiResponseCode.FORBIDDEN, "Access denied");
-        return ResponseEntity.ok(response);
+        return Mono.just(ResponseEntity.ok(response));
     }
 
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ApiResponse<Void>> handleBadCredentialsException(
-            BadCredentialsException ex, WebRequest request) {
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleBadCredentialsException(
+            BadCredentialsException ex,
+            ServerWebExchange exchange) {
         ApiResponse<Void> response = ApiResponse.error(ApiResponseCode.UNAUTHORIZED, "Invalid credentials");
-        return ResponseEntity.ok(response);
+        return Mono.just(ResponseEntity.ok(response));
+    }
+
+    @ExceptionHandler(WebExchangeBindException.class)
+    public Mono<ResponseEntity<ApiResponse<Map<String, String>>>> handleWebExchangeBindException(
+            WebExchangeBindException ex,
+            ServerWebExchange exchange) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getFieldErrors().forEach(error -> {
+            errors.put(error.getField(), error.getDefaultMessage());
+        });
+        ApiResponse<Map<String, String>> response = ApiResponse.error(
+            ApiResponseCode.VALIDATION_ERROR,
+            "Validation failed",
+            errors
+        );
+        return Mono.just(ResponseEntity.badRequest().body(response));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Map<String, String>>> handleValidationExceptions(
-            MethodArgumentNotValidException ex, WebRequest request) {
+    public Mono<ResponseEntity<ApiResponse<Map<String, String>>>> handleValidationExceptions(
+            MethodArgumentNotValidException ex,
+            ServerWebExchange exchange) {
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(error -> {
             errors.put(error.getField(), error.getDefaultMessage());
         });
-        ApiResponse<Map<String, String>> response = ApiResponse.error(ApiResponseCode.VALIDATION_ERROR, "Validation failed", errors);
-        return ResponseEntity.ok(response);
+        ApiResponse<Map<String, String>> response = ApiResponse.error(
+            ApiResponseCode.VALIDATION_ERROR,
+            "Validation failed",
+            errors
+        );
+        return Mono.just(ResponseEntity.ok(response));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiResponse<Map<String, String>>> handleConstraintViolationException(
-            ConstraintViolationException ex, WebRequest request) {
+    public Mono<ResponseEntity<ApiResponse<Map<String, String>>>> handleConstraintViolationException(
+            ConstraintViolationException ex,
+            ServerWebExchange exchange) {
         Map<String, String> errors = new HashMap<>();
         for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
             String property = violation.getPropertyPath().toString();
             String message = violation.getMessage();
             errors.put(property, message);
         }
-        ApiResponse<Map<String, String>> response = ApiResponse.error(ApiResponseCode.VALIDATION_ERROR, "Validation failed", errors);
-        return ResponseEntity.ok(response);
+        ApiResponse<Map<String, String>> response = ApiResponse.error(
+            ApiResponseCode.VALIDATION_ERROR,
+            "Validation failed",
+            errors
+        );
+        return Mono.just(ResponseEntity.ok(response));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleGlobalException(
-            Exception ex, WebRequest request) {
-        ApiResponse<Void> response = ApiResponse.error(ApiResponseCode.INTERNAL_ERROR, "An unexpected error occurred");
-        return ResponseEntity.ok(response);
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleGlobalException(
+            Exception ex,
+            ServerWebExchange exchange) {
+        ApiResponse<Void> response = ApiResponse.error(
+            ApiResponseCode.INTERNAL_ERROR,
+            "An unexpected error occurred"
+        );
+        return Mono.just(ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response));
     }
 }
-
