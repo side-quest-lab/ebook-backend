@@ -8,31 +8,18 @@ spring:
     url: ${SPRING_R2DBC_URL}
     username: ${SPRING_R2DBC_USERNAME}
     password: ${SPRING_R2DBC_PASSWORD}
-    pool:
-      enabled: true
-      initial-size: 5
-      max-size: 20
-      max-idle-time: 30m
-      max-life-time: 60m
-  flyway:
-    url: ${SPRING_FLYWAY_URL}
-    user: ${SPRING_FLYWAY_USER}
-    password: ${SPRING_FLYWAY_PASSWORD}
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${SPRING_SECURITY_OAUTH2_JWT_ISSUER_URI}
-          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_JWT_SET_URI}
   core:
     allowed:
       origin: ${SPRING_CORS_ALLOWED_ORIGINS}
 
+webclient:
+  timeout: 10
+
 logging:
   level:
-    org.springframework.data.r2dbc: INFO
-    org.springframework.r2dbc: INFO
-    io.r2dbc.postgresql: INFO
+    org:
+      springframework:
+        r2dbc: DEBUG
 
 keycloak:
   auth-server-url: ${KEYCLOAK_AUTH_SERVER_URL}

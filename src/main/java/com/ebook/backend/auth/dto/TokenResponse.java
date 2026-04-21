@@ -1,19 +1,24 @@
 package com.ebook.backend.auth.dto;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Builder;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 
 @Data
-@Builder
-@Schema(description = "Token response from Keycloak")
+@AllArgsConstructor
 public class TokenResponse {
-    @Schema(description = "JWT access token", example = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
+    @JsonProperty("access_token")
     private String accessToken;
 
-    @Schema(description = "JWT refresh token", example = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
+    @JsonProperty("expires_in")
+    private int expiresIn;
+
+    @JsonProperty("refresh_token")
     private String refreshToken;
 
-    @Schema(description = "Token expiration time in seconds", example = "300")
-    private int expiresIn;
+    @JsonProperty("refresh_expires_in")
+    private int refreshExpiresIn;
+
+    @JsonProperty("token_type")
+    private String tokenType;
 }

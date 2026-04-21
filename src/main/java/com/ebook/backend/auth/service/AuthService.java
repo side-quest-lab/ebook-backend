@@ -5,11 +5,11 @@ import reactor.core.publisher.Mono;
 
 public interface AuthService {
 
-    Mono<LoginResponse> login(LoginRequest request);
+    Mono<TokenResponse> login(LoginRequest request);
 
     void register(RegisterRequest request);
 
-    Mono<LoginResponse> refreshToken(RefreshTokenRequest request);
+    Mono<TokenResponse> refreshToken(RefreshTokenRequest request);
 
     Mono<Void> logout(String refreshToken);
 }

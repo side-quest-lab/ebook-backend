@@ -14,7 +14,7 @@ public class AuthServiceImpl implements AuthService {
     private final KeycloakService keycloakService;
 
     @Override
-    public Mono<LoginResponse> login(LoginRequest request) {
+    public Mono<TokenResponse> login(LoginRequest request) {
         return keycloakService.authenticate(request);
     }
 
@@ -25,7 +25,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public Mono<LoginResponse> refreshToken(RefreshTokenRequest request) {
+    public Mono<TokenResponse> refreshToken(RefreshTokenRequest request) {
         return keycloakService.refreshToken(request.getRefreshToken());
     }
 

@@ -6,10 +6,7 @@ import com.ebook.backend.common.api_response.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
 
 @RestController
@@ -21,7 +18,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public Mono<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
+    public Mono<ApiResponse<TokenResponse>> login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request)
                 .map(res -> ApiResponse.success(res, "Login successful"));
     }
@@ -33,7 +30,7 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public Mono<ApiResponse<LoginResponse>> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+    public Mono<ApiResponse<TokenResponse>> refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return authService.refreshToken(request)
                 .map(res -> ApiResponse.success(res, "Token refreshed"));
     }
