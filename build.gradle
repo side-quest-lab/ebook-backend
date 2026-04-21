@@ -30,6 +30,10 @@ dependencies {
 	implementation("io.r2dbc:r2dbc-pool")
 	implementation 'org.postgresql:r2dbc-postgresql'
 
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	runtimeOnly 'org.postgresql:postgresql'
+
 	developmentOnly(platform("me.paulschwarz:spring-dotenv-bom:5.1.0"))
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	developmentOnly("me.paulschwarz:springboot4-dotenv")

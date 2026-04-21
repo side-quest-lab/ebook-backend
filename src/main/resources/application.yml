@@ -13,6 +13,12 @@ spring:
       max-size: 20
       max-idle-time: 30m
       validation-query: SELECT 1
+
+  flyway:
+    url: ${SPRING_FLYWAY_URL}
+    user: ${SPRING_FLYWAY_USER}
+    password: ${SPRING_FLYWAY_PASSWORD}
+
   core:
     allowed:
       origin: ${SPRING_CORS_ALLOWED_ORIGINS}
