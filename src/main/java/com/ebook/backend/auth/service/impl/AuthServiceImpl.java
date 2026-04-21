@@ -7,7 +7,9 @@ import com.ebook.backend.auth.dto.TokenResponse;
 import com.ebook.backend.auth.model.MembershipTier;
 import com.ebook.backend.auth.service.AuthService;
 import com.ebook.backend.auth.service.KeycloakService;
+import com.ebook.backend.user.dto.UserResponse;
 import com.ebook.backend.user.entity.User;
+import com.ebook.backend.user.exception.UserNotFoundException;
 import com.ebook.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,7 +30,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public Mono<User> register(RegisterRequest request) {
+    public Mono<UserResponse> register(RegisterRequest request) {
         return keycloakService.registerUser(request.getFirstName(), request.getLastName(), request.getEmail())
                 .flatMap(userId -> {
                     User user = User.builder()
@@ -42,8 +44,31 @@ public class AuthServiceImpl implements AuthService {
                             .isNew(true)
                             .build();
 
-                    return userRepository.save(user).delayUntil(_ -> keycloakService.setPassword(userId, request.getPassword()));
+                    return userRepository.save(user).map(u -> UserResponse.builder()
+                                .id(u.getId())
+                                .firstName(u.getFirstName())
+                                .lastName(u.getLastName())
+                                .email(u.getEmail())
+                                .avatarUrl(u.getAvatarUrl())
+                                .tier(u.getTier() == null ? null : MembershipTier.valueOf(user.getTier()))
+                                .build()
+                            ).delayUntil(_ -> keycloakService.setPassword(userId, request.getPassword()));
                 });
+    }
+
+    @Override
+    public Mono<UserResponse> me(String userId) {
+        return userRepository.findById(userId)
+                .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))
+                .map(user -> UserResponse.builder()
+                        .id(user.getId())
+                        .firstName(user.getFirstName())
+                        .lastName(user.getLastName())
+                        .email(user.getEmail())
+                        .avatarUrl(user.getAvatarUrl())
+                        .tier(user.getTier() == null ? null : MembershipTier.valueOf(user.getTier()))
+                        .build()
+                );
     }
 
     @Override

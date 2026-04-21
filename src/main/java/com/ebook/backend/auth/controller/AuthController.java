@@ -3,10 +3,13 @@ package com.ebook.backend.auth.controller;
 import com.ebook.backend.auth.dto.*;
 import com.ebook.backend.auth.service.AuthService;
 import com.ebook.backend.common.api_response.ApiResponse;
-import com.ebook.backend.user.entity.User;
+import com.ebook.backend.user.dto.UserResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
 
@@ -25,7 +28,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public Mono<ApiResponse<User>> register(@Valid @RequestBody RegisterRequest request) {
+    public Mono<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request).map(res -> ApiResponse.success(res, "Register successful"));
     }
 
@@ -33,6 +36,13 @@ public class AuthController {
     public Mono<ApiResponse<TokenResponse>> refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return authService.refreshToken(request)
                 .map(res -> ApiResponse.success(res, "Token refreshed"));
+    }
+
+    @GetMapping("/me")
+    @SecurityRequirement(name="bearerAuth")
+    public Mono<ApiResponse<UserResponse>> me(@AuthenticationPrincipal Jwt jwt) {
+        return authService.me(jwt.getSubject())
+                .map(res -> ApiResponse.success(res, "Current user fetched"));
     }
 
     @PostMapping("/logout")
