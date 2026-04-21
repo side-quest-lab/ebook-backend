@@ -27,6 +27,7 @@ dependencies {
 	implementation 'org.keycloak:keycloak-admin-client:26.0.8'
 
 	implementation 'org.springframework.boot:spring-boot-starter-data-r2dbc'
+	implementation("io.r2dbc:r2dbc-pool")
 	implementation 'org.postgresql:r2dbc-postgresql'
 
 	developmentOnly(platform("me.paulschwarz:spring-dotenv-bom:5.1.0"))

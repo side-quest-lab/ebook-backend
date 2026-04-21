@@ -103,7 +103,7 @@ public class KeycloakServiceImpl implements KeycloakService {
 
             keycloak.realm(realm).users().get(userId).resetPassword(cred);
             return null;
-        }).then();
+        });
     }
 
     @Override

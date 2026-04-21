@@ -1,17 +1,26 @@
 package com.ebook.backend.auth.service.impl;
 
-import com.ebook.backend.auth.dto.*;
+import com.ebook.backend.auth.dto.LoginRequest;
+import com.ebook.backend.auth.dto.RefreshTokenRequest;
+import com.ebook.backend.auth.dto.RegisterRequest;
+import com.ebook.backend.auth.dto.TokenResponse;
+import com.ebook.backend.auth.model.MembershipTier;
 import com.ebook.backend.auth.service.AuthService;
 import com.ebook.backend.auth.service.KeycloakService;
+import com.ebook.backend.user.entity.User;
+import com.ebook.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
+
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     private final KeycloakService keycloakService;
+    private final UserRepository userRepository;
 
     @Override
     public Mono<TokenResponse> login(LoginRequest request) {
@@ -19,9 +28,22 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void register(RegisterRequest request) {
-        keycloakService.registerUser(request.getFirstName(), request.getLastName(), request.getEmail())
-                .flatMap(userId -> keycloakService.setPassword(userId, request.getPassword()));
+    public Mono<User> register(RegisterRequest request) {
+        return keycloakService.registerUser(request.getFirstName(), request.getLastName(), request.getEmail())
+                .flatMap(userId -> {
+                    User user = User.builder()
+                            .id(userId)
+                            .firstName(request.getFirstName())
+                            .lastName(request.getLastName())
+                            .email(request.getEmail())
+                            .tier(MembershipTier.FREE.name())
+                            .createdAt(LocalDateTime.now())
+                            .updatedAt(LocalDateTime.now())
+                            .isNew(true)
+                            .build();
+
+                    return userRepository.save(user).delayUntil(_ -> keycloakService.setPassword(userId, request.getPassword()));
+                });
     }
 
     @Override

@@ -1,42 +1,56 @@
 package com.ebook.backend.user.entity;
 
-import com.ebook.backend.auth.model.MembershipTier;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
+import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
 
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Table("users")
-@Schema(description = "User entity representing application users")
-public class User {
+@Schema
+public class User implements Persistable<String> {
+
     @Id
-    @Schema(description = "User unique identifier", example = "123e4567-e89b-12d3-a456-426614174000")
+    @Column("id")
     private String id;
 
-    @Schema(description = "Keycloak user ID", example = "123e4567-e89b-12d3-a456-426614174000")
-    private String keycloakId;
+    @Column("first_name")
+    private String firstName;
 
-    @Schema(description = "User full name", example = "John Doe")
-    private String name;
+    @Column("last_name")
+    private String lastName;
 
-    @Schema(description = "User email address", example = "john.doe@example.com")
+    @Column("email")
     private String email;
 
-    @Schema(description = "User avatar URL", example = "https://example.com/avatar.jpg")
+    @Column("avatar_url")
     private String avatarUrl;
 
-    @Schema(description = "User membership tier", example = "PREMIUM")
-    private MembershipTier tier;
+    @Column("tier")
+    private String tier;
 
-    @Schema(description = "User join date")
-    private LocalDateTime joinDate;
-
-    @Schema(description = "Record creation timestamp")
+    @Column("created_at")
     private LocalDateTime createdAt;
 
-    @Schema(description = "Record update timestamp")
+    @Column("updated_at")
     private LocalDateTime updatedAt;
+
+    @Transient
+    private boolean isNew;
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
 }

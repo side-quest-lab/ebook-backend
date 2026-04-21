@@ -3,6 +3,7 @@ package com.ebook.backend.auth.controller;
 import com.ebook.backend.auth.dto.*;
 import com.ebook.backend.auth.service.AuthService;
 import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.user.entity.User;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,9 +25,8 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public Mono<ApiResponse<Void>> register(@Valid @RequestBody RegisterRequest request) {
-        authService.register(request);
-        return Mono.just(ApiResponse.success(null, "Register successful"));
+    public Mono<ApiResponse<User>> register(@Valid @RequestBody RegisterRequest request) {
+        return authService.register(request).map(res -> ApiResponse.success(res, "Register successful"));
     }
 
     @PostMapping("/refresh")

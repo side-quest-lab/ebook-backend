@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
-@Schema(description = "Social login request with OAuth token")
+@Schema
 public class SocialLoginRequest {
     @Schema(description = "OAuth ID token from social provider (Google/Apple)", example = "eyJhbGciOiJSUzI1NiIsImtpZCI6IjE...", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank(message = "Auth token is required")
