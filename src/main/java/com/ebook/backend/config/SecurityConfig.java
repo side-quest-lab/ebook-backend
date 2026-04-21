@@ -19,6 +19,8 @@ import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.ServerAuthenticationEntryPoint;
+import org.springframework.security.web.server.authentication.ServerAuthenticationFailureHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
@@ -72,14 +74,7 @@ public class SecurityConfig {
                                 .authenticated()
                 )
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint((exchange, _) -> {
-                            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-                            exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
-                            String body = toJson(ApiResponse.error(ApiResponseCode.UNAUTHORIZED, "Unauthorized"));
-                            return exchange.getResponse().writeWith(
-                                    Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes()))
-                            );
-                        })
+                        .authenticationEntryPoint(unauthorizedEntryPoint())
                         .accessDeniedHandler((exchange, _) -> {
                             exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
                             exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
@@ -90,6 +85,8 @@ public class SecurityConfig {
                         })
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
+                        .authenticationEntryPoint(unauthorizedEntryPoint())
+                        .authenticationFailureHandler(unauthorizedFailureHandler())
                         .jwt(jwt -> jwt.jwtDecoder(reactiveJwtDecoder())
                                 .jwtAuthenticationConverter(reactiveJwtAuthenticationConverter())));
 
@@ -113,5 +110,22 @@ public class SecurityConfig {
         } catch (Exception e) {
             return "{\"error\":\"Internal Server Error\"}";
         }
+    }
+
+    private ServerAuthenticationEntryPoint unauthorizedEntryPoint() {
+        return (exchange, _) -> {
+            exchange.getResponse().setStatusCode(HttpStatus.OK);
+            exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+            String body = toJson(ApiResponse.error(ApiResponseCode.UNAUTHORIZED, "Unauthorized"));
+            return exchange.getResponse().writeWith(
+                    Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes()))
+            );
+        };
+    }
+
+    private ServerAuthenticationFailureHandler unauthorizedFailureHandler() {
+        return (webFilterExchange, _) -> unauthorizedEntryPoint().commence(
+                webFilterExchange.getExchange(), null
+        );
     }
 }

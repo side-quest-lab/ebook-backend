@@ -4,6 +4,7 @@ import com.ebook.backend.auth.exception.InvalidCredentialsException;
 import com.ebook.backend.auth.exception.UserAlreadyExistsException;
 import com.ebook.backend.common.api_response.ApiResponse;
 import com.ebook.backend.common.api_response.ApiResponseCode;
+import com.ebook.backend.user.exception.UserNotFoundException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.core.annotation.Order;
@@ -33,6 +34,14 @@ public class GlobalExceptionHandler {
             ApiResponseCode.VALIDATION_ERROR,
             ex.getMessage()
         );
+        return Mono.just(ResponseEntity.ok(response));
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleUserNotFound(
+            UserNotFoundException ex,
+            ServerWebExchange exchange) {
+        ApiResponse<Void> response = ApiResponse.error(ApiResponseCode.NOT_FOUND, ex.getMessage());
         return Mono.just(ResponseEntity.ok(response));
     }
 
@@ -98,7 +107,7 @@ public class GlobalExceptionHandler {
             "Validation failed",
             errors
         );
-        return Mono.just(ResponseEntity.badRequest().body(response));
+        return Mono.just(ResponseEntity.ok(response));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -143,6 +152,6 @@ public class GlobalExceptionHandler {
             ApiResponseCode.INTERNAL_ERROR,
             "An unexpected error occurred"
         );
-        return Mono.just(ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response));
+        return Mono.just(ResponseEntity.ok(response));
     }
 }
