@@ -103,6 +103,12 @@ public class BookController {
         return bookService.getBookReviews(id, offset, limit);
     }
 
+    @GetMapping("/{id}/summary")
+    @Operation(summary = "Get book summary and key points")
+    public Mono<ApiResponse<BookSummaryResponse>> getBookSummary(@PathVariable String id) {
+        return bookService.getBookSummary(id);
+    }
+
     @PostMapping("/{id}/reviews")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Submit a review for a book")

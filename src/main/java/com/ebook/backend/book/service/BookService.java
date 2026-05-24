@@ -21,4 +21,6 @@ public interface BookService {
     Mono<ApiResponse<java.util.List<ReviewResponse>>> getBookReviews(String bookId, int offset, int limit);
 
     Mono<ApiResponse<ReviewResponse>> createReview(String bookId, String userId, String userName, String userAvatarUrl, CreateReviewRequest request);
+
+    Mono<ApiResponse<BookSummaryResponse>> getBookSummary(String id);
 }

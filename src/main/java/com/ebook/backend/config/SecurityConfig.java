@@ -71,7 +71,7 @@ public class SecurityConfig {
                                 "/api/auth/refresh", "/api/auth/logout",
                                 "/api/books", "/api/books/featured", "/api/books/trending",
                                 "/api/books/search", "/api/books/{id}", "/api/books/{id}/similar",
-                                "/api/books/{id}/reviews",
+                                "/api/books/{id}/reviews", "/api/books/{id}/summary",
                                 "/api/categories", "/api/banners")
                                 .permitAll()
                         .anyExchange()

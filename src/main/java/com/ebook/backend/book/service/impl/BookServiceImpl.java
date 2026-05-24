@@ -154,6 +154,19 @@ public class BookServiceImpl implements BookService {
                 .map(ApiResponse::success);
     }
 
+    @Override
+    public Mono<ApiResponse<BookSummaryResponse>> getBookSummary(String id) {
+        return bookRepository.findById(id)
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")))
+                .map(book -> BookSummaryResponse.builder()
+                        .id(book.getId())
+                        .title(book.getTitle())
+                        .summary(book.getSummary())
+                        .keyPoints(parseList(book.getKeyPoints()))
+                        .build())
+                .map(ApiResponse::success);
+    }
+
     private Mono<Void> updateBookRating(String bookId) {
         return reviewRepository.findByBookIdOrderByCreatedAtDesc(bookId, Integer.MAX_VALUE, 0)
                 .collectList()
