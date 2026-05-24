@@ -91,7 +91,8 @@ public class FileStorageService {
                             .credentialsProvider(StaticCredentialsProvider.create(
                                     AwsBasicCredentials.create(config.getAccessKey(), config.getSecretKey())));
                     if (config.getEndpoint() != null && !config.getEndpoint().isBlank()) {
-                        builder.endpointOverride(java.net.URI.create(config.getEndpoint()));
+                        builder.endpointOverride(java.net.URI.create(config.getEndpoint()))
+                                .forcePathStyle(true);
                     }
                     s3Client = builder.build();
                 }

@@ -32,6 +32,25 @@ services:
     networks:
       - ebook-network
 
+  minio:
+    image: minio/minio:latest
+    container_name: ebook-minio
+    env_file:
+      - .env
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - ebook-network
+
   api:
     build:
       context: .
@@ -42,6 +61,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_started
+      minio:
+        condition: service_healthy
     env_file:
       - .env
     ports:
@@ -51,6 +72,7 @@ services:
 
 volumes:
   postgres_data:
+  minio_data:
 
 networks:
   ebook-network:
