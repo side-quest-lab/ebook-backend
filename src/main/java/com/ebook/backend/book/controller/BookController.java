@@ -5,6 +5,8 @@ import com.ebook.backend.book.service.BookService;
 import com.ebook.backend.borrow.dto.ScanRequest;
 import com.ebook.backend.borrow.dto.ScanResponse;
 import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.storage.dto.ChapterResponse;
+import com.ebook.backend.storage.dto.PresignedUrlResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -142,5 +144,28 @@ public class BookController {
             avatarUrl,
             request
         );
+    }
+
+    @GetMapping("/{id}/pdf")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get presigned URL for book PDF")
+    public Mono<ApiResponse<PresignedUrlResponse>> getPdf(@PathVariable String id) {
+        return bookService.getPdfUrl(id);
+    }
+
+    @GetMapping("/{id}/chapters")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get audiobook chapter list")
+    public Mono<ApiResponse<List<ChapterResponse>>> getChapters(@PathVariable String id) {
+        return bookService.getChapters(id);
+    }
+
+    @GetMapping("/{id}/audio/{chapterId}")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get presigned URL for audiobook chapter")
+    public Mono<ApiResponse<PresignedUrlResponse>> getAudio(
+            @PathVariable String id,
+            @PathVariable String chapterId) {
+        return bookService.getAudioUrl(id, chapterId);
     }
 }

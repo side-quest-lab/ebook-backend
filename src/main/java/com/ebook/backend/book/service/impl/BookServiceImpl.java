@@ -12,6 +12,9 @@ import com.ebook.backend.category.repository.CategoryRepository;
 import com.ebook.backend.common.api_response.ApiResponse;
 import com.ebook.backend.review.entity.Review;
 import com.ebook.backend.review.repository.ReviewRepository;
+import com.ebook.backend.storage.dto.ChapterResponse;
+import com.ebook.backend.storage.dto.PresignedUrlResponse;
+import com.ebook.backend.storage.service.FileDeliveryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -32,6 +35,7 @@ public class BookServiceImpl implements BookService {
     private final CategoryRepository categoryRepository;
     private final ReviewRepository reviewRepository;
     private final BorrowService borrowService;
+    private final FileDeliveryService fileDeliveryService;
 
     private static final int DEFAULT_LIMIT = 20;
 
@@ -265,5 +269,20 @@ public class BookServiceImpl implements BookService {
     @Override
     public Mono<ApiResponse<ScanResponse>> scanCode(String code) {
         return borrowService.scanCode(code);
+    }
+
+    @Override
+    public Mono<ApiResponse<PresignedUrlResponse>> getPdfUrl(String bookId) {
+        return fileDeliveryService.getPdfPresignedUrl(bookId);
+    }
+
+    @Override
+    public Mono<ApiResponse<List<ChapterResponse>>> getChapters(String bookId) {
+        return fileDeliveryService.getChapters(bookId);
+    }
+
+    @Override
+    public Mono<ApiResponse<PresignedUrlResponse>> getAudioUrl(String bookId, String chapterId) {
+        return fileDeliveryService.getAudioPresignedUrl(bookId, chapterId);
     }
 }
