@@ -11,6 +11,7 @@ import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -39,6 +40,30 @@ public class User implements Persistable<String> {
 
     @Column("tier")
     private String tier;
+
+    @Column("bio")
+    private String bio;
+
+    @Column("phone")
+    private String phone;
+
+    @Column("favorite_genres")
+    private String favoriteGenres;
+
+    @Column("books_read")
+    private Integer booksRead;
+
+    @Column("current_streak")
+    private Integer currentStreak;
+
+    @Column("longest_streak")
+    private Integer longestStreak;
+
+    @Column("total_reading_time_minutes")
+    private Integer totalReadingTimeMinutes;
+
+    @Column("join_date")
+    private LocalDate joinDate;
 
     @Column("created_at")
     private LocalDateTime createdAt;
