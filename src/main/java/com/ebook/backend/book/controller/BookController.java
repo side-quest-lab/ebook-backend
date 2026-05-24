@@ -2,6 +2,8 @@ package com.ebook.backend.book.controller;
 
 import com.ebook.backend.book.dto.*;
 import com.ebook.backend.book.service.BookService;
+import com.ebook.backend.borrow.dto.ScanRequest;
+import com.ebook.backend.borrow.dto.ScanResponse;
 import com.ebook.backend.common.api_response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -107,6 +109,13 @@ public class BookController {
     @Operation(summary = "Get book summary and key points")
     public Mono<ApiResponse<BookSummaryResponse>> getBookSummary(@PathVariable String id) {
         return bookService.getBookSummary(id);
+    }
+
+    @PostMapping("/scan")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Scan QR code to lookup book/copy")
+    public Mono<ApiResponse<ScanResponse>> scanCode(@Valid @RequestBody ScanRequest request) {
+        return bookService.scanCode(request.getCode());
     }
 
     @PostMapping("/{id}/reviews")

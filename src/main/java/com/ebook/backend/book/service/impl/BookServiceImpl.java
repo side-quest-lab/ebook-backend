@@ -6,6 +6,8 @@ import com.ebook.backend.book.entity.BookCategory;
 import com.ebook.backend.book.repository.BookCategoryRepository;
 import com.ebook.backend.book.repository.BookRepository;
 import com.ebook.backend.book.service.BookService;
+import com.ebook.backend.borrow.dto.ScanResponse;
+import com.ebook.backend.borrow.service.BorrowService;
 import com.ebook.backend.category.repository.CategoryRepository;
 import com.ebook.backend.common.api_response.ApiResponse;
 import com.ebook.backend.review.entity.Review;
@@ -29,6 +31,7 @@ public class BookServiceImpl implements BookService {
     private final BookCategoryRepository bookCategoryRepository;
     private final CategoryRepository categoryRepository;
     private final ReviewRepository reviewRepository;
+    private final BorrowService borrowService;
 
     private static final int DEFAULT_LIMIT = 20;
 
@@ -257,5 +260,10 @@ public class BookServiceImpl implements BookService {
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Mono<ApiResponse<ScanResponse>> scanCode(String code) {
+        return borrowService.scanCode(code);
     }
 }
