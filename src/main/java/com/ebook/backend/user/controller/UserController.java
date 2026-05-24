@@ -1,6 +1,8 @@
 package com.ebook.backend.user.controller;
 
 import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.stats.dto.*;
+import com.ebook.backend.stats.service.StatsService;
 import com.ebook.backend.user.dto.*;
 import com.ebook.backend.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +24,7 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final StatsService statsService;
 
     @GetMapping("/profile")
     @SecurityRequirement(name = "bearerAuth")
@@ -87,5 +90,46 @@ public class UserController {
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody UpsertReadingProgressRequest request) {
         return userService.upsertReadingProgress(jwt.getSubject(), request);
+    }
+
+    @GetMapping("/stats")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get reading stats for a time period")
+    public Mono<ApiResponse<List<ReadingStatResponse>>> getReadingStats(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "week") String period) {
+        return statsService.getReadingStats(jwt.getSubject(), period);
+    }
+
+    @PostMapping("/stats")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Upsert daily reading stat")
+    public Mono<ApiResponse<ReadingStatResponse>> upsertReadingStat(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody UpsertReadingStatRequest request) {
+        return statsService.upsertReadingStat(jwt.getSubject(), request);
+    }
+
+    @GetMapping("/achievements")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get all achievements with user unlock status")
+    public Mono<ApiResponse<List<AchievementResponse>>> getAchievements(@AuthenticationPrincipal Jwt jwt) {
+        return statsService.getAchievements(jwt.getSubject());
+    }
+
+    @GetMapping("/goals")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get active reading goals")
+    public Mono<ApiResponse<List<ReadingGoalResponse>>> getActiveGoals(@AuthenticationPrincipal Jwt jwt) {
+        return statsService.getActiveGoals(jwt.getSubject());
+    }
+
+    @PostMapping("/goals")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Create a new reading goal")
+    public Mono<ApiResponse<ReadingGoalResponse>> createGoal(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateReadingGoalRequest request) {
+        return statsService.createOrUpdateGoal(jwt.getSubject(), request);
     }
 }

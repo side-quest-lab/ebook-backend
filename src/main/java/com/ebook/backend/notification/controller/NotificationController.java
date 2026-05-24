@@ -1,0 +1,60 @@
+package com.ebook.backend.notification.controller;
+
+import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.notification.dto.NotificationResponse;
+import com.ebook.backend.notification.service.NotificationService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Mono;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/notifications")
+@RequiredArgsConstructor
+@Tag(name = "Notifications", description = "Notification APIs")
+public class NotificationController {
+
+    private final NotificationService notificationService;
+
+    @GetMapping
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "List notifications, optionally filtered to unread only")
+    public Mono<ApiResponse<List<NotificationResponse>>> getNotifications(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "false") boolean unread,
+            @RequestParam(defaultValue = "0") int offset,
+            @RequestParam(defaultValue = "20") int limit) {
+        return notificationService.getNotifications(jwt.getSubject(), unread, offset, limit);
+    }
+
+    @PatchMapping("/{id}/read")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Mark a notification as read")
+    public Mono<ApiResponse<NotificationResponse>> markAsRead(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String id) {
+        return notificationService.markAsRead(jwt.getSubject(), id);
+    }
+
+    @PostMapping("/read-all")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Mark all notifications as read")
+    public Mono<ApiResponse<Void>> markAllAsRead(@AuthenticationPrincipal Jwt jwt) {
+        return notificationService.markAllAsRead(jwt.getSubject());
+    }
+
+    @DeleteMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Delete a notification")
+    public Mono<ApiResponse<Void>> deleteNotification(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String id) {
+        return notificationService.deleteNotification(jwt.getSubject(), id);
+    }
+}

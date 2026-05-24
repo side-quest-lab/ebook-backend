@@ -1,0 +1,18 @@
+package com.ebook.backend.notification.service;
+
+import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.notification.dto.NotificationResponse;
+import reactor.core.publisher.Mono;
+
+import java.util.List;
+
+public interface NotificationService {
+
+    Mono<ApiResponse<List<NotificationResponse>>> getNotifications(String userId, boolean unreadOnly, int offset, int limit);
+
+    Mono<ApiResponse<NotificationResponse>> markAsRead(String userId, String notificationId);
+
+    Mono<ApiResponse<Void>> markAllAsRead(String userId);
+
+    Mono<ApiResponse<Void>> deleteNotification(String userId, String notificationId);
+}
