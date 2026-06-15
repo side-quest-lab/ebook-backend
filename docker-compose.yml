@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:17-alpine
     container_name: ebook-db
     env_file:
       - .env
@@ -8,14 +8,16 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 5s
     ports:
       - "5432:5432"
     networks:
       - ebook-network
+    restart: unless-stopped
 
   keycloak:
     build:
@@ -31,9 +33,20 @@ services:
       - "${KC_HOSTNAME_PORT}:${KC_HOSTNAME_PORT}"
     networks:
       - ebook-network
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && timeout 5 cat <&3 | grep -q '200 OK'",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
 
   minio:
-    image: minio/minio:latest
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
     container_name: ebook-minio
     env_file:
       - .env
@@ -45,11 +58,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
     ports:
       - "9000:9000"
       - "9001:9001"
     networks:
       - ebook-network
+    restart: unless-stopped
 
   api:
     build:
@@ -60,7 +75,7 @@ services:
       postgres:
         condition: service_healthy
       keycloak:
-        condition: service_started
+        condition: service_healthy
       minio:
         condition: service_healthy
     env_file:
@@ -69,6 +84,13 @@ services:
       - "${SERVER_PORT}:${SERVER_PORT}"
     networks:
       - ebook-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:$${SERVER_PORT}/api/ping >/dev/null 2>&1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
 
 volumes:
   postgres_data:

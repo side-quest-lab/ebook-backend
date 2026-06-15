@@ -2,18 +2,18 @@
 FROM gradle:9.4-jdk25-alpine AS build
 WORKDIR /app
 
-# Copy only Gradle files first (better caching)
-COPY build.gradle settings.gradle gradlew ./
+# Copy Gradle wrapper and build files first for better caching
+COPY gradlew settings.gradle build.gradle ./
 COPY gradle ./gradle
 
-# Download dependencies first (cached layer)
-RUN gradle dependencies --no-daemon || true
+# Make wrapper executable and download dependencies (cached layer)
+RUN chmod +x gradlew && ./gradlew dependencies --no-daemon
 
 # Copy source code
 COPY src ./src
 
-# Build jar
-RUN gradle bootJar --no-daemon -x test
+# Build jar (skip tests; run them in CI)
+RUN ./gradlew bootJar --no-daemon -x test
 
 # Runtime stage
 FROM eclipse-temurin:25-jre-alpine
@@ -23,7 +23,10 @@ WORKDIR /app
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
 
-# Copy jar
-COPY --from=build /app/build/libs/*.jar app.jar
+# Copy the generated jar with a stable name
+COPY --from=build /app/build/libs/backend-0.0.1-SNAPSHOT.jar app.jar
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+  CMD wget -qO- http://localhost:${SERVER_PORT}/api/ping >/dev/null 2>&1
+
+ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "app.jar"]
