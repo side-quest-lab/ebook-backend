@@ -18,11 +18,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -166,7 +163,7 @@ public class UserServiceImpl implements UserService {
                 .tier(user.getTier())
                 .bio(user.getBio())
                 .phone(user.getPhone())
-                .favoriteGenres(parseList(user.getFavoriteGenres()))
+                .favoriteGenres(user.getFavoriteGenres())
                 .booksRead(user.getBooksRead())
                 .currentStreak(user.getCurrentStreak())
                 .longestStreak(user.getLongestStreak())
@@ -201,13 +198,5 @@ public class UserServiceImpl implements UserService {
                         .currentChapter(progress.getCurrentChapter())
                         .lastReadAt(progress.getLastReadAt())
                         .build());
-    }
-
-    private List<String> parseList(String value) {
-        if (value == null || value.isBlank()) return Collections.emptyList();
-        return Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toList());
     }
 }

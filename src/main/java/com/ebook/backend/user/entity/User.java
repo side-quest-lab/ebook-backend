@@ -48,7 +48,7 @@ public class User implements Persistable<String> {
     private String phone;
 
     @Column("favorite_genres")
-    private String favoriteGenres;
+    private java.util.List<String> favoriteGenres;
 
     @Column("books_read")
     private Integer booksRead;

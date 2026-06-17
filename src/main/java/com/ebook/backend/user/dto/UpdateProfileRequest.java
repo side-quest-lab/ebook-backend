@@ -3,6 +3,8 @@ package com.ebook.backend.user.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 @Schema(description = "Request to update user profile")
 public class UpdateProfileRequest {
@@ -15,5 +17,5 @@ public class UpdateProfileRequest {
 
     private String phone;
 
-    private String favoriteGenres;
+    private List<String> favoriteGenres;
 }
