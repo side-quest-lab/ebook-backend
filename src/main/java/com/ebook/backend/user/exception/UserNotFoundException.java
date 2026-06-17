@@ -1,7 +1,9 @@
 package com.ebook.backend.user.exception;
 
-public class UserNotFoundException extends RuntimeException {
+import com.ebook.backend.common.exception.NotFoundException;
+
+public class UserNotFoundException extends NotFoundException {
     public UserNotFoundException(String userId) {
-        super("User not found: " + userId);
+        super("User", userId);
     }
 }

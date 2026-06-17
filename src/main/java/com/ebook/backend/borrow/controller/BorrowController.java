@@ -54,6 +54,14 @@ public class BorrowController {
         return borrowService.borrowBook(jwt.getSubject(), request);
     }
 
+    @GetMapping("/{id}")
+    @Operation(summary = "Get a single borrow record by ID")
+    public Mono<ApiResponse<BorrowResponse>> getBorrowById(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String id) {
+        return borrowService.getBorrowById(jwt.getSubject(), id);
+    }
+
     @PostMapping("/{id}/return")
     @Operation(summary = "Return a borrowed book")
     public Mono<ApiResponse<BorrowResponse>> returnBook(

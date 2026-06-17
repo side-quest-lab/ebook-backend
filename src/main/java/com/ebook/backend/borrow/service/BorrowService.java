@@ -16,6 +16,8 @@ public interface BorrowService {
 
     Mono<ApiResponse<BorrowResponse>> borrowBook(String userId, BorrowRequest request);
 
+    Mono<ApiResponse<BorrowResponse>> getBorrowById(String userId, String borrowId);
+
     Mono<ApiResponse<BorrowResponse>> returnBook(String userId, String borrowId);
 
     Mono<ApiResponse<BorrowResponse>> renewBorrow(String userId, String borrowId);

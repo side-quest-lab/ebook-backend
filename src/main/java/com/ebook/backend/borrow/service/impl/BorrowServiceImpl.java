@@ -8,6 +8,7 @@ import com.ebook.backend.borrow.repository.BookCopyRepository;
 import com.ebook.backend.borrow.repository.BorrowRepository;
 import com.ebook.backend.borrow.repository.MembershipLimitRepository;
 import com.ebook.backend.borrow.service.BorrowService;
+import com.ebook.backend.common.exception.NotFoundException;
 import com.ebook.backend.book.entity.Book;
 import com.ebook.backend.book.repository.BookRepository;
 import com.ebook.backend.common.api_response.ApiResponse;
@@ -83,6 +84,20 @@ public class BorrowServiceImpl implements BorrowService {
                                         return borrowDigitalBook(userId, book, request, user);
                                     }
                                 })))
+                .flatMap(this::toBorrowResponse)
+                .map(ApiResponse::success);
+    }
+
+    @Override
+    public Mono<ApiResponse<BorrowResponse>> getBorrowById(String userId, String borrowId) {
+        return borrowRepository.findById(borrowId)
+                .switchIfEmpty(Mono.error(new NotFoundException("Borrow record", borrowId)))
+                .flatMap(borrow -> {
+                    if (!borrow.getUserId().equals(userId)) {
+                        return Mono.error(new org.springframework.security.access.AccessDeniedException("Not your borrow record"));
+                    }
+                    return Mono.just(borrow);
+                })
                 .flatMap(this::toBorrowResponse)
                 .map(ApiResponse::success);
     }

@@ -4,7 +4,6 @@ import com.ebook.backend.auth.exception.InvalidCredentialsException;
 import com.ebook.backend.auth.exception.UserAlreadyExistsException;
 import com.ebook.backend.common.api_response.ApiResponse;
 import com.ebook.backend.common.api_response.ApiResponseCode;
-import com.ebook.backend.user.exception.UserNotFoundException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.core.annotation.Order;
@@ -37,9 +36,9 @@ public class GlobalExceptionHandler {
         return Mono.just(ResponseEntity.ok(response));
     }
 
-    @ExceptionHandler(UserNotFoundException.class)
-    public Mono<ResponseEntity<ApiResponse<Void>>> handleUserNotFound(
-            UserNotFoundException ex,
+    @ExceptionHandler(NotFoundException.class)
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleNotFound(
+            NotFoundException ex,
             ServerWebExchange exchange) {
         ApiResponse<Void> response = ApiResponse.error(ApiResponseCode.NOT_FOUND, ex.getMessage());
         return Mono.just(ResponseEntity.ok(response));
