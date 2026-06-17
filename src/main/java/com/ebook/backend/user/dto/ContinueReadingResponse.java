@@ -14,8 +14,8 @@ public class ContinueReadingResponse {
 
     private String progressId;
     private String bookId;
-    private String bookTitle;
-    private String bookAuthor;
+    private String title;
+    private String author;
     private String coverUrl;
     private BigDecimal progressPercent;
     private Integer currentPage;

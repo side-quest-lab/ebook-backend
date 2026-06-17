@@ -13,8 +13,8 @@ public class UserLibraryItemResponse {
 
     private String id;
     private String bookId;
-    private String bookTitle;
-    private String bookAuthor;
+    private String title;
+    private String author;
     private String coverUrl;
     private String shelfType;
     private LocalDateTime addedAt;
