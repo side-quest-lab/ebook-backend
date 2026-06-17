@@ -1,7 +1,9 @@
 package com.ebook.backend.notification.service.impl;
 
 import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.notification.dto.NotificationMeta;
 import com.ebook.backend.notification.dto.NotificationResponse;
+import com.ebook.backend.notification.dto.UnreadCountResponse;
 import com.ebook.backend.notification.entity.Notification;
 import com.ebook.backend.notification.repository.NotificationRepository;
 import com.ebook.backend.notification.service.NotificationService;
@@ -24,8 +26,19 @@ public class NotificationServiceImpl implements NotificationService {
                 .map(this::toResponse)
                 .collectList()
                 .zipWith(notificationRepository.countByUserId(userId, unreadOnly))
-                .map(tuple -> ApiResponse.withMeta(tuple.getT1(),
-                        new ApiResponse.Meta(tuple.getT2(), limit, offset)));
+                .zipWith(notificationRepository.countByUserIdAndIsReadFalse(userId))
+                .map(tuple -> {
+                    var dataAndTotal = tuple.getT1();
+                    long unreadCount = tuple.getT2();
+                    return ApiResponse.withMeta(dataAndTotal.getT1(),
+                            new NotificationMeta(dataAndTotal.getT2(), limit, offset, unreadCount));
+                });
+    }
+
+    @Override
+    public Mono<ApiResponse<UnreadCountResponse>> getUnreadCount(String userId) {
+        return notificationRepository.countByUserIdAndIsReadFalse(userId)
+                .map(count -> ApiResponse.success(new UnreadCountResponse(count), "ok"));
     }
 
     @Override

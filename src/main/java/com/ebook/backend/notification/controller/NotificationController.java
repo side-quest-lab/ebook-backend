@@ -2,6 +2,7 @@ package com.ebook.backend.notification.controller;
 
 import com.ebook.backend.common.api_response.ApiResponse;
 import com.ebook.backend.notification.dto.NotificationResponse;
+import com.ebook.backend.notification.dto.UnreadCountResponse;
 import com.ebook.backend.notification.service.NotificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -31,6 +32,13 @@ public class NotificationController {
             @RequestParam(defaultValue = "0") int offset,
             @RequestParam(defaultValue = "20") int limit) {
         return notificationService.getNotifications(jwt.getSubject(), unread, offset, limit);
+    }
+
+    @GetMapping("/unread-count")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get unread notification count")
+    public Mono<ApiResponse<UnreadCountResponse>> getUnreadCount(@AuthenticationPrincipal Jwt jwt) {
+        return notificationService.getUnreadCount(jwt.getSubject());
     }
 
     @PatchMapping("/{id}/read")
