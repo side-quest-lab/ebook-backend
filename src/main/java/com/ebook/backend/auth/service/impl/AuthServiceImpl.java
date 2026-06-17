@@ -1,5 +1,6 @@
 package com.ebook.backend.auth.service.impl;
 
+import com.ebook.backend.auth.dto.AuthSession;
 import com.ebook.backend.auth.dto.LoginRequest;
 import com.ebook.backend.auth.dto.RefreshTokenRequest;
 import com.ebook.backend.auth.dto.RegisterRequest;
@@ -25,12 +26,18 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
 
     @Override
-    public Mono<TokenResponse> login(LoginRequest request) {
-        return keycloakService.authenticate(request);
+    public Mono<AuthSession> login(LoginRequest request) {
+        return keycloakService.authenticate(request)
+                .zipWith(userRepository.findByEmail(request.getEmail())
+                        .switchIfEmpty(Mono.error(new UserNotFoundException(request.getEmail()))))
+                .map(tuple -> AuthSession.builder()
+                        .tokens(tuple.getT1())
+                        .user(toUserResponse(tuple.getT2()))
+                        .build());
     }
 
     @Override
-    public Mono<UserResponse> register(RegisterRequest request) {
+    public Mono<AuthSession> register(RegisterRequest request) {
         return keycloakService.registerUser(request.getFirstName(), request.getLastName(), request.getEmail())
                 .flatMap(userId -> {
                     User user = User.builder()
@@ -44,15 +51,14 @@ public class AuthServiceImpl implements AuthService {
                             .isNew(true)
                             .build();
 
-                    return userRepository.save(user).map(u -> UserResponse.builder()
-                                .id(u.getId())
-                                .firstName(u.getFirstName())
-                                .lastName(u.getLastName())
-                                .email(u.getEmail())
-                                .avatarUrl(u.getAvatarUrl())
-                                .tier(u.getTier() == null ? null : MembershipTier.valueOf(user.getTier()))
-                                .build()
-                            ).delayUntil(_ -> keycloakService.setPassword(userId, request.getPassword()));
+                    return userRepository.save(user)
+                            .delayUntil(saved -> keycloakService.setPassword(userId, request.getPassword()))
+                            .flatMap(saved -> keycloakService.authenticate(
+                                            new LoginRequest(request.getEmail(), request.getPassword()))
+                                    .map(tokens -> AuthSession.builder()
+                                            .tokens(tokens)
+                                            .user(toUserResponse(saved))
+                                            .build()));
                 });
     }
 
@@ -60,15 +66,7 @@ public class AuthServiceImpl implements AuthService {
     public Mono<UserResponse> me(String userId) {
         return userRepository.findById(userId)
                 .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))
-                .map(user -> UserResponse.builder()
-                        .id(user.getId())
-                        .firstName(user.getFirstName())
-                        .lastName(user.getLastName())
-                        .email(user.getEmail())
-                        .avatarUrl(user.getAvatarUrl())
-                        .tier(user.getTier() == null ? null : MembershipTier.valueOf(user.getTier()))
-                        .build()
-                );
+                .map(this::toUserResponse);
     }
 
     @Override
@@ -79,5 +77,25 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public Mono<Void> logout(String refreshToken) {
         return keycloakService.logout(refreshToken);
+    }
+
+    private UserResponse toUserResponse(User user) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .email(user.getEmail())
+                .avatarUrl(user.getAvatarUrl())
+                .tier(parseTier(user.getTier()))
+                .build();
+    }
+
+    private MembershipTier parseTier(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return MembershipTier.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 }

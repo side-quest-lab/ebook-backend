@@ -22,13 +22,13 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public Mono<ApiResponse<TokenResponse>> login(@Valid @RequestBody LoginRequest request) {
+    public Mono<ApiResponse<AuthSession>> login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request)
                 .map(res -> ApiResponse.success(res, "Login successful"));
     }
 
     @PostMapping("/register")
-    public Mono<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
+    public Mono<ApiResponse<AuthSession>> register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request).map(res -> ApiResponse.success(res, "Register successful"));
     }
 

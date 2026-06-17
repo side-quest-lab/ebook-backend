@@ -6,9 +6,9 @@ import reactor.core.publisher.Mono;
 
 public interface AuthService {
 
-    Mono<TokenResponse> login(LoginRequest request);
+    Mono<AuthSession> login(LoginRequest request);
 
-    Mono<UserResponse> register(RegisterRequest request);
+    Mono<AuthSession> register(RegisterRequest request);
 
     Mono<UserResponse> me(String userId);
 
