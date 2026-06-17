@@ -18,27 +18,25 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/borrows")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Borrows", description = "Book borrowing APIs")
 public class BorrowController {
 
     private final BorrowService borrowService;
 
     @GetMapping("/limits")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get borrow limits for user's membership tier")
     public Mono<ApiResponse<BorrowLimitsResponse>> getBorrowLimits(@AuthenticationPrincipal Jwt jwt) {
         return borrowService.getBorrowLimits(jwt.getSubject());
     }
 
     @GetMapping("/active")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get user's active borrows")
     public Mono<ApiResponse<List<BorrowResponse>>> getActiveBorrows(@AuthenticationPrincipal Jwt jwt) {
         return borrowService.getActiveBorrows(jwt.getSubject());
     }
 
     @GetMapping
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get borrow history, optionally filtered by status")
     public Mono<ApiResponse<List<BorrowResponse>>> getBorrowHistory(
             @AuthenticationPrincipal Jwt jwt,
@@ -49,7 +47,6 @@ public class BorrowController {
     }
 
     @PostMapping
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Borrow a book")
     public Mono<ApiResponse<BorrowResponse>> borrowBook(
             @AuthenticationPrincipal Jwt jwt,
@@ -58,7 +55,6 @@ public class BorrowController {
     }
 
     @PostMapping("/{id}/return")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Return a borrowed book")
     public Mono<ApiResponse<BorrowResponse>> returnBook(
             @AuthenticationPrincipal Jwt jwt,
@@ -67,7 +63,6 @@ public class BorrowController {
     }
 
     @PostMapping("/{id}/renew")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Renew a borrow")
     public Mono<ApiResponse<BorrowResponse>> renewBorrow(
             @AuthenticationPrincipal Jwt jwt,

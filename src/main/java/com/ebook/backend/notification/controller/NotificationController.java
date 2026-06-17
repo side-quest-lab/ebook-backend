@@ -18,13 +18,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Notifications", description = "Notification APIs")
 public class NotificationController {
 
     private final NotificationService notificationService;
 
     @GetMapping
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "List notifications, optionally filtered to unread only")
     public Mono<ApiResponse<List<NotificationResponse>>> getNotifications(
             @AuthenticationPrincipal Jwt jwt,
@@ -35,14 +35,12 @@ public class NotificationController {
     }
 
     @GetMapping("/unread-count")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get unread notification count")
     public Mono<ApiResponse<UnreadCountResponse>> getUnreadCount(@AuthenticationPrincipal Jwt jwt) {
         return notificationService.getUnreadCount(jwt.getSubject());
     }
 
     @PatchMapping("/{id}/read")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Mark a notification as read")
     public Mono<ApiResponse<NotificationResponse>> markAsRead(
             @AuthenticationPrincipal Jwt jwt,
@@ -51,14 +49,12 @@ public class NotificationController {
     }
 
     @PostMapping("/read-all")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Mark all notifications as read")
     public Mono<ApiResponse<Void>> markAllAsRead(@AuthenticationPrincipal Jwt jwt) {
         return notificationService.markAllAsRead(jwt.getSubject());
     }
 
     @DeleteMapping("/{id}")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Delete a notification")
     public Mono<ApiResponse<Void>> deleteNotification(
             @AuthenticationPrincipal Jwt jwt,

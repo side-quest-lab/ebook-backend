@@ -15,13 +15,13 @@ import reactor.core.publisher.Mono;
 @RestController
 @RequestMapping("/api/admin/books")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Admin - File Upload", description = "Admin file upload APIs")
 public class AdminFileController {
 
     private final FileDeliveryService fileDeliveryService;
 
     @PostMapping("/{id}/cover")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get presigned URL to upload book cover")
     public Mono<ApiResponse<PresignedUrlResponse>> uploadCover(
             @PathVariable String id,
@@ -30,7 +30,6 @@ public class AdminFileController {
     }
 
     @PostMapping("/{id}/pdf")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get presigned URL to upload book PDF")
     public Mono<ApiResponse<PresignedUrlResponse>> uploadPdf(
             @PathVariable String id,
@@ -39,7 +38,6 @@ public class AdminFileController {
     }
 
     @PostMapping("/{id}/audio")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get presigned URL to upload audiobook files")
     public Mono<ApiResponse<PresignedUrlResponse>> uploadAudio(
             @PathVariable String id,

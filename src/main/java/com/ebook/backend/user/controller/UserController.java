@@ -20,6 +20,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Users", description = "User profile and library APIs")
 public class UserController {
 
@@ -27,14 +28,12 @@ public class UserController {
     private final StatsService statsService;
 
     @GetMapping("/profile")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get current user profile with stats")
     public Mono<ApiResponse<UserProfileResponse>> getProfile(@AuthenticationPrincipal Jwt jwt) {
         return userService.getProfile(jwt.getSubject());
     }
 
     @PatchMapping("/profile")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Update current user profile")
     public Mono<ApiResponse<UserProfileResponse>> updateProfile(
             @AuthenticationPrincipal Jwt jwt,
@@ -43,7 +42,6 @@ public class UserController {
     }
 
     @GetMapping("/library")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get user's library, optionally filtered by shelf type")
     public Mono<ApiResponse<List<UserLibraryItemResponse>>> getLibrary(
             @AuthenticationPrincipal Jwt jwt,
@@ -54,7 +52,6 @@ public class UserController {
     }
 
     @PostMapping("/library/{bookId}")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Add a book to user's library")
     public Mono<ApiResponse<UserLibraryItemResponse>> addToLibrary(
             @AuthenticationPrincipal Jwt jwt,
@@ -64,7 +61,6 @@ public class UserController {
     }
 
     @DeleteMapping("/library/{bookId}")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Remove a book from user's library")
     public Mono<ApiResponse<Void>> removeFromLibrary(
             @AuthenticationPrincipal Jwt jwt,
@@ -74,7 +70,6 @@ public class UserController {
     }
 
     @GetMapping("/continue-reading")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get books with reading progress for continue reading")
     public Mono<ApiResponse<List<ContinueReadingResponse>>> getContinueReading(
             @AuthenticationPrincipal Jwt jwt,
@@ -84,7 +79,6 @@ public class UserController {
     }
 
     @PostMapping("/reading-progress")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Upsert reading progress for a book")
     public Mono<ApiResponse<Void>> upsertReadingProgress(
             @AuthenticationPrincipal Jwt jwt,
@@ -93,7 +87,6 @@ public class UserController {
     }
 
     @GetMapping("/stats")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get reading stats for a time period")
     public Mono<ApiResponse<List<ReadingStatResponse>>> getReadingStats(
             @AuthenticationPrincipal Jwt jwt,
@@ -102,7 +95,6 @@ public class UserController {
     }
 
     @PostMapping("/stats")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Upsert daily reading stat")
     public Mono<ApiResponse<ReadingStatResponse>> upsertReadingStat(
             @AuthenticationPrincipal Jwt jwt,
@@ -111,21 +103,18 @@ public class UserController {
     }
 
     @GetMapping("/achievements")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get all achievements with user unlock status")
     public Mono<ApiResponse<List<AchievementResponse>>> getAchievements(@AuthenticationPrincipal Jwt jwt) {
         return statsService.getAchievements(jwt.getSubject());
     }
 
     @GetMapping("/goals")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get active reading goals")
     public Mono<ApiResponse<List<ReadingGoalResponse>>> getActiveGoals(@AuthenticationPrincipal Jwt jwt) {
         return statsService.getActiveGoals(jwt.getSubject());
     }
 
     @PostMapping("/goals")
-    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Create a new reading goal")
     public Mono<ApiResponse<ReadingGoalResponse>> createGoal(
             @AuthenticationPrincipal Jwt jwt,
