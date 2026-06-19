@@ -1,22 +1,24 @@
 package com.ebook.backend.auth.service.impl;
 
-import com.ebook.backend.auth.dto.AuthSession;
-import com.ebook.backend.auth.dto.LoginRequest;
-import com.ebook.backend.auth.dto.RefreshTokenRequest;
-import com.ebook.backend.auth.dto.RegisterRequest;
-import com.ebook.backend.auth.dto.TokenResponse;
+import com.ebook.backend.auth.dto.*;
+import com.ebook.backend.auth.entity.PasswordResetToken;
 import com.ebook.backend.auth.model.MembershipTier;
+import com.ebook.backend.auth.repository.PasswordResetTokenRepository;
 import com.ebook.backend.auth.service.AuthService;
+import com.ebook.backend.auth.service.EmailService;
 import com.ebook.backend.auth.service.KeycloakService;
+import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.common.exception.UnauthorizedException;
 import com.ebook.backend.user.dto.UserResponse;
 import com.ebook.backend.user.entity.User;
 import com.ebook.backend.user.exception.UserNotFoundException;
 import com.ebook.backend.user.repository.UserRepository;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
-
-import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -24,49 +26,88 @@ public class AuthServiceImpl implements AuthService {
 
     private final KeycloakService keycloakService;
     private final UserRepository userRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailService emailService;
+
+    @Value("${app.password-reset.web-base-url}")
+    private String passwordResetWebUrl;
+
+    @Value("${app.password-reset.mobile-scheme}")
+    private String passwordResetMobileScheme;
 
     @Override
     public Mono<AuthSession> login(LoginRequest request) {
-        return keycloakService.authenticate(request)
-                .zipWith(userRepository.findByEmail(request.getEmail())
-                        .switchIfEmpty(Mono.error(new UserNotFoundException(request.getEmail()))))
-                .map(tuple -> AuthSession.builder()
-                        .tokens(tuple.getT1())
-                        .user(toUserResponse(tuple.getT2()))
-                        .build());
+        return keycloakService
+            .authenticate(request)
+            .zipWith(
+                userRepository
+                    .findByEmail(request.getEmail())
+                    .switchIfEmpty(
+                        Mono.error(
+                            new UserNotFoundException(request.getEmail())
+                        )
+                    )
+            )
+            .map(tuple ->
+                AuthSession.builder()
+                    .tokens(tuple.getT1())
+                    .user(toUserResponse(tuple.getT2()))
+                    .build()
+            );
     }
 
     @Override
     public Mono<AuthSession> register(RegisterRequest request) {
-        return keycloakService.registerUser(request.getFirstName(), request.getLastName(), request.getEmail())
-                .flatMap(userId -> {
-                    User user = User.builder()
-                            .id(userId)
-                            .firstName(request.getFirstName())
-                            .lastName(request.getLastName())
-                            .email(request.getEmail())
-                            .tier(MembershipTier.FREE.name())
-                            .createdAt(LocalDateTime.now())
-                            .updatedAt(LocalDateTime.now())
-                            .isNew(true)
-                            .build();
+        return keycloakService
+            .registerUser(
+                request.getFirstName(),
+                request.getLastName(),
+                request.getEmail()
+            )
+            .flatMap(userId -> {
+                User user = User.builder()
+                    .id(userId)
+                    .firstName(request.getFirstName())
+                    .lastName(request.getLastName())
+                    .email(request.getEmail())
+                    .tier(MembershipTier.FREE.name())
+                    .createdAt(LocalDateTime.now())
+                    .updatedAt(LocalDateTime.now())
+                    .isNew(true)
+                    .build();
 
-                    return userRepository.save(user)
-                            .delayUntil(saved -> keycloakService.setPassword(userId, request.getPassword()))
-                            .flatMap(saved -> keycloakService.authenticate(
-                                            new LoginRequest(request.getEmail(), request.getPassword()))
-                                    .map(tokens -> AuthSession.builder()
-                                            .tokens(tokens)
-                                            .user(toUserResponse(saved))
-                                            .build()));
-                });
+                return userRepository
+                    .save(user)
+                    .delayUntil(saved ->
+                        keycloakService.setPassword(
+                            userId,
+                            request.getPassword()
+                        )
+                    )
+                    .flatMap(saved ->
+                        keycloakService
+                            .authenticate(
+                                new LoginRequest(
+                                    request.getEmail(),
+                                    request.getPassword()
+                                )
+                            )
+                            .map(tokens ->
+                                AuthSession.builder()
+                                    .tokens(tokens)
+                                    .user(toUserResponse(saved))
+                                    .build()
+                            )
+                    );
+            });
     }
 
     @Override
     public Mono<UserResponse> me(String userId) {
-        return userRepository.findById(userId)
-                .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))
-                .map(this::toUserResponse);
+        return userRepository
+            .findById(userId)
+            .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))
+            .map(this::toUserResponse);
     }
 
     @Override
@@ -79,15 +120,93 @@ public class AuthServiceImpl implements AuthService {
         return keycloakService.logout(refreshToken);
     }
 
+    @Override
+    public Mono<ApiResponse<Void>> forgotPassword(
+        ForgotPasswordRequest request
+    ) {
+        return userRepository
+            .findByEmail(request.getEmail())
+            .flatMap(user -> {
+                String token = UUID.randomUUID().toString();
+                PasswordResetToken resetToken = PasswordResetToken.builder()
+                    .id(UUID.randomUUID().toString())
+                    .userId(user.getId())
+                    .email(user.getEmail())
+                    .token(token)
+                    .expiresAt(LocalDateTime.now().plusHours(1))
+                    .createdAt(LocalDateTime.now())
+                    .isNew(true)
+                    .build();
+                String resetLink = buildResetLink(request.getPlatform(), token);
+                return passwordResetTokenRepository
+                    .save(resetToken)
+                    .delayUntil(saved ->
+                        emailService.sendPasswordResetEmail(
+                            user.getEmail(),
+                            token,
+                            resetLink
+                        )
+                    );
+            })
+            .thenReturn(
+                ApiResponse.success(
+                    null,
+                    "If the email exists, a reset link has been sent."
+                )
+            );
+    }
+
+    private String buildResetLink(String platform, String token) {
+        if ("mobile".equalsIgnoreCase(platform)) {
+            return passwordResetMobileScheme + "reset-password?token=" + token;
+        }
+        return passwordResetWebUrl + "/reset-password?token=" + token;
+    }
+
+    @Override
+    public Mono<ApiResponse<Void>> resetPassword(ResetPasswordRequest request) {
+        return passwordResetTokenRepository
+            .findByToken(request.getToken())
+            .switchIfEmpty(
+                Mono.error(
+                    new UnauthorizedException("Invalid or expired token")
+                )
+            )
+            .flatMap(token -> {
+                if (
+                    token.getUsedAt() != null ||
+                    token.getExpiresAt().isBefore(LocalDateTime.now())
+                ) {
+                    return Mono.error(
+                        new UnauthorizedException("Invalid or expired token")
+                    );
+                }
+                return keycloakService
+                    .resetPasswordByEmail(
+                        token.getEmail(),
+                        request.getNewPassword()
+                    )
+                    .then(
+                        Mono.defer(() -> {
+                            token.setUsedAt(LocalDateTime.now());
+                            return passwordResetTokenRepository.save(token);
+                        })
+                    );
+            })
+            .thenReturn(
+                ApiResponse.success(null, "Password reset successfully")
+            );
+    }
+
     private UserResponse toUserResponse(User user) {
         return UserResponse.builder()
-                .id(user.getId())
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .email(user.getEmail())
-                .avatarUrl(user.getAvatarUrl())
-                .tier(parseTier(user.getTier()))
-                .build();
+            .id(user.getId())
+            .firstName(user.getFirstName())
+            .lastName(user.getLastName())
+            .email(user.getEmail())
+            .avatarUrl(user.getAvatarUrl())
+            .tier(parseTier(user.getTier()))
+            .build();
     }
 
     private MembershipTier parseTier(String value) {

@@ -50,4 +50,14 @@ public class AuthController {
         return authService.logout(request.getRefreshToken())
                 .thenReturn(ApiResponse.success(null, "Logged out"));
     }
+
+    @PostMapping("/forgot-password")
+    public Mono<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return authService.forgotPassword(request);
+    }
+
+    @PostMapping("/reset-password")
+    public Mono<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        return authService.resetPassword(request);
+    }
 }

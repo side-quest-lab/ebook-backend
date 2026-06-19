@@ -107,6 +107,23 @@ public class KeycloakServiceImpl implements KeycloakService {
     }
 
     @Override
+    public Mono<Void> resetPasswordByEmail(String email, String newPassword) {
+        return Mono.fromCallable(() -> {
+            var users = keycloak.realm(realm).users().searchByEmail(email, true);
+            if (users.isEmpty()) {
+                throw new RuntimeException("User not found in Keycloak");
+            }
+            String userId = users.get(0).getId();
+            CredentialRepresentation cred = new CredentialRepresentation();
+            cred.setType(CredentialRepresentation.PASSWORD);
+            cred.setValue(newPassword);
+            cred.setTemporary(false);
+            keycloak.realm(realm).users().get(userId).resetPassword(cred);
+            return null;
+        }).subscribeOn(Schedulers.boundedElastic()).then();
+    }
+
+    @Override
     public Mono<TokenResponse> refreshToken(String refreshToken) {
         return webClient.post()
                 .uri("/token")

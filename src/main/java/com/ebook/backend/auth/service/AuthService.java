@@ -1,6 +1,7 @@
 package com.ebook.backend.auth.service;
 
 import com.ebook.backend.auth.dto.*;
+import com.ebook.backend.common.api_response.ApiResponse;
 import com.ebook.backend.user.dto.UserResponse;
 import reactor.core.publisher.Mono;
 
@@ -15,4 +16,8 @@ public interface AuthService {
     Mono<TokenResponse> refreshToken(RefreshTokenRequest request);
 
     Mono<Void> logout(String refreshToken);
+
+    Mono<ApiResponse<Void>> forgotPassword(ForgotPasswordRequest request);
+
+    Mono<ApiResponse<Void>> resetPassword(ResetPasswordRequest request);
 }

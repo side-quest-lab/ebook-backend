@@ -69,6 +69,7 @@ public class SecurityConfig {
                         .pathMatchers("/swagger-ui/**", "/v3/api-docs/**", "/api/ping",
                                 "/api/auth/login", "/api/auth/register",
                                 "/api/auth/refresh", "/api/auth/logout",
+                                "/api/auth/forgot-password", "/api/auth/reset-password",
                                 "/api/books", "/api/books/featured", "/api/books/trending",
                                 "/api/books/search", "/api/books/{id}", "/api/books/{id}/similar",
                                 "/api/books/{id}/reviews", "/api/books/{id}/summary",

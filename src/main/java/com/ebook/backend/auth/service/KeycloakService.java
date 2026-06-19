@@ -11,6 +11,8 @@ public interface KeycloakService {
 
     Mono<Void> setPassword(String userId, String password);
 
+    Mono<Void> resetPasswordByEmail(String email, String newPassword);
+
     Mono<TokenResponse> refreshToken(String refreshToken);
 
     Mono<Void> logout(String refreshToken);
