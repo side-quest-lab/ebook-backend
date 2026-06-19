@@ -12,6 +12,7 @@ import com.ebook.backend.common.exception.NotFoundException;
 import com.ebook.backend.book.entity.Book;
 import com.ebook.backend.book.repository.BookRepository;
 import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.notification.service.NotificationService;
 import com.ebook.backend.user.entity.User;
 import com.ebook.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ public class BorrowServiceImpl implements BorrowService {
     private final BookRepository bookRepository;
     private final MembershipLimitRepository membershipLimitRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Override
     public Mono<ApiResponse<BorrowLimitsResponse>> getBorrowLimits(String userId) {
@@ -78,11 +80,20 @@ public class BorrowServiceImpl implements BorrowService {
                         .flatMap(_ -> bookRepository.findById(request.getBookId())
                                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")))
                                 .flatMap(book -> {
-                                    if ("physical".equals(request.getFormatType())) {
-                                        return borrowPhysicalBook(userId, book, request, user);
-                                    } else {
-                                        return borrowDigitalBook(userId, book, request, user);
-                                    }
+                                    Mono<Borrow> borrowMono = "physical".equals(request.getFormatType())
+                                            ? borrowPhysicalBook(userId, book, request, user)
+                                            : borrowDigitalBook(userId, book, request, user);
+                                    return borrowMono.flatMap(borrow ->
+                                            notificationService
+                                                .createNotification(
+                                                    userId,
+                                                    "borrow_approved",
+                                                    "Book borrowed",
+                                                    "You borrowed: " + book.getTitle(),
+                                                    borrow.getId(),
+                                                    "borrow"
+                                                )
+                                                .thenReturn(borrow));
                                 })))
                 .flatMap(this::toBorrowResponse)
                 .map(ApiResponse::success);
