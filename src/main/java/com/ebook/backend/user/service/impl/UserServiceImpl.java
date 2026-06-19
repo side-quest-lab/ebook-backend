@@ -171,6 +171,43 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public Mono<ApiResponse<List<UserLibraryItemResponse>>> setLibraryShelves(
+        String userId,
+        String bookId,
+        SetShelvesRequest request
+    ) {
+        return bookRepository
+            .findById(bookId)
+            .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")))
+            .flatMap(book ->
+                userLibraryRepository
+                    .deleteByUserIdAndBookId(userId, bookId)
+                    .thenMany(Flux.fromIterable(
+                        request.getShelfTypes() == null
+                            ? List.of()
+                            : request.getShelfTypes()
+                    )
+                    .filter(s -> s != null && !s.isBlank())
+                    .distinct()
+                    .flatMap(shelfType -> {
+                        UserLibrary item = UserLibrary.builder()
+                            .id(UUID.randomUUID().toString())
+                            .userId(userId)
+                            .bookId(bookId)
+                            .shelfType(shelfType)
+                            .createdAt(LocalDateTime.now())
+                            .updatedAt(LocalDateTime.now())
+                            .isNew(true)
+                            .build();
+                        return userLibraryRepository.save(item);
+                    }))
+                    .flatMap(this::toLibraryItemResponse)
+                    .collectList()
+                    .map(ApiResponse::success)
+            );
+    }
+
+    @Override
     public Mono<ApiResponse<List<ContinueReadingResponse>>> getContinueReading(
         String userId,
         int offset,

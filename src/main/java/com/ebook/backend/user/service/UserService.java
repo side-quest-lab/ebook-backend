@@ -18,6 +18,8 @@ public interface UserService {
 
     Mono<ApiResponse<Void>> removeFromLibrary(String userId, String bookId, String shelfType);
 
+    Mono<ApiResponse<List<UserLibraryItemResponse>>> setLibraryShelves(String userId, String bookId, SetShelvesRequest request);
+
     Mono<ApiResponse<List<ContinueReadingResponse>>> getContinueReading(String userId, int offset, int limit);
 
     Mono<ApiResponse<Void>> upsertReadingProgress(String userId, UpsertReadingProgressRequest request);

@@ -69,6 +69,15 @@ public class UserController {
         return userService.removeFromLibrary(jwt.getSubject(), bookId, shelfType);
     }
 
+    @PutMapping("/library/{bookId}")
+    @Operation(summary = "Replace the full shelf set for a book in one call")
+    public Mono<ApiResponse<List<UserLibraryItemResponse>>> setLibraryShelves(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String bookId,
+            @Valid @RequestBody SetShelvesRequest request) {
+        return userService.setLibraryShelves(jwt.getSubject(), bookId, request);
+    }
+
     @GetMapping("/continue-reading")
     @Operation(summary = "Get books with reading progress for continue reading")
     public Mono<ApiResponse<List<ContinueReadingResponse>>> getContinueReading(
