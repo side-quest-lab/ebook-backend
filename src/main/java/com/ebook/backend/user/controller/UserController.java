@@ -115,10 +115,27 @@ public class UserController {
     }
 
     @PostMapping("/goals")
-    @Operation(summary = "Create a new reading goal")
+    @Operation(summary = "Create or upsert a reading goal")
     public Mono<ApiResponse<ReadingGoalResponse>> createGoal(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreateReadingGoalRequest request) {
         return statsService.createOrUpdateGoal(jwt.getSubject(), request);
+    }
+
+    @PatchMapping("/goals/{id}")
+    @Operation(summary = "Patch a reading goal")
+    public Mono<ApiResponse<ReadingGoalResponse>> updateGoal(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String id,
+            @RequestBody UpdateReadingGoalRequest request) {
+        return statsService.updateGoal(jwt.getSubject(), id, request);
+    }
+
+    @DeleteMapping("/goals/{id}")
+    @Operation(summary = "Soft-delete a reading goal (sets isActive=false)")
+    public Mono<ApiResponse<Void>> deleteGoal(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String id) {
+        return statsService.deleteGoal(jwt.getSubject(), id);
     }
 }
