@@ -27,4 +27,5 @@ public class BorrowResponse {
     private Integer maxRenewals;
     private BigDecimal lateFeePerDay;
     private BigDecimal totalFee;
+    private Integer availableCopies;
 }

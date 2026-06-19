@@ -8,6 +8,7 @@ import com.ebook.backend.borrow.repository.BookCopyRepository;
 import com.ebook.backend.borrow.repository.BorrowRepository;
 import com.ebook.backend.borrow.repository.MembershipLimitRepository;
 import com.ebook.backend.borrow.service.BorrowService;
+import com.ebook.backend.common.exception.FieldValidationException;
 import com.ebook.backend.common.exception.NotFoundException;
 import com.ebook.backend.book.entity.Book;
 import com.ebook.backend.book.repository.BookRepository;
@@ -80,6 +81,11 @@ public class BorrowServiceImpl implements BorrowService {
                         .flatMap(_ -> bookRepository.findById(request.getBookId())
                                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")))
                                 .flatMap(book -> {
+                                    if (!"physical".equals(request.getFormatType())
+                                            && !hasFormat(book.getFormats(), request.getFormatType())) {
+                                        return Mono.error(new FieldValidationException(
+                                                "formatType", "no " + request.getFormatType() + " copies available"));
+                                    }
                                     Mono<Borrow> borrowMono = "physical".equals(request.getFormatType())
                                             ? borrowPhysicalBook(userId, book, request, user)
                                             : borrowDigitalBook(userId, book, request, user);
@@ -222,26 +228,33 @@ public class BorrowServiceImpl implements BorrowService {
                         .flatMap(copy -> {
                             copy.setStatus("borrowed");
                             copy.setUpdatedAt(LocalDateTime.now());
-                            return bookCopyRepository.save(copy).map(savedCopy -> {
-                                LocalDateTime now = LocalDateTime.now();
-                                return Borrow.builder()
-                                        .id(UUID.randomUUID().toString())
-                                        .userId(userId)
-                                        .bookId(book.getId())
-                                        .copyId(copy.getId())
-                                        .formatType(request.getFormatType())
-                                        .status("active")
-                                        .borrowedAt(now)
-                                        .dueDate(now.plusDays(limits.getBorrowDurationDays()))
-                                        .renewalCount(0)
-                                        .maxRenewals(limits.getMaxRenewals())
-                                        .lateFeePerDay(limits.getDailyLateFee())
-                                        .totalFee(BigDecimal.ZERO)
-                                        .createdAt(now)
-                                        .updatedAt(now)
-                                        .isNew(true)
-                                        .build();
-                            });
+                            return bookCopyRepository.save(copy)
+                                    .flatMap(savedCopy -> {
+                                        int current = book.getAvailableCopies() != null ? book.getAvailableCopies() : 0;
+                                        book.setAvailableCopies(Math.max(0, current - 1));
+                                        book.setUpdatedAt(LocalDateTime.now());
+                                        return bookRepository.save(book).thenReturn(savedCopy);
+                                    })
+                                    .map(savedCopy -> {
+                                        LocalDateTime now = LocalDateTime.now();
+                                        return Borrow.builder()
+                                                .id(UUID.randomUUID().toString())
+                                                .userId(userId)
+                                                .bookId(book.getId())
+                                                .copyId(copy.getId())
+                                                .formatType(request.getFormatType())
+                                                .status("active")
+                                                .borrowedAt(now)
+                                                .dueDate(now.plusDays(limits.getBorrowDurationDays()))
+                                                .renewalCount(0)
+                                                .maxRenewals(limits.getMaxRenewals())
+                                                .lateFeePerDay(limits.getDailyLateFee())
+                                                .totalFee(BigDecimal.ZERO)
+                                                .createdAt(now)
+                                                .updatedAt(now)
+                                                .isNew(true)
+                                                .build();
+                                    });
                         })
                         .flatMap(borrowRepository::save));
     }
@@ -277,6 +290,18 @@ public class BorrowServiceImpl implements BorrowService {
                 .next();
     }
 
+    private boolean hasFormat(String formats, String format) {
+        if (formats == null || formats.isBlank() || format == null) {
+            return false;
+        }
+        for (String f : formats.split(",")) {
+            if (f.trim().equalsIgnoreCase(format)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private Mono<BorrowResponse> toBorrowResponse(Borrow borrow) {
         return bookRepository.findById(borrow.getBookId())
                 .map(book -> BorrowResponse.builder()
@@ -295,6 +320,7 @@ public class BorrowServiceImpl implements BorrowService {
                         .maxRenewals(borrow.getMaxRenewals())
                         .lateFeePerDay(borrow.getLateFeePerDay())
                         .totalFee(borrow.getTotalFee())
+                        .availableCopies(book.getAvailableCopies())
                         .build());
     }
 
