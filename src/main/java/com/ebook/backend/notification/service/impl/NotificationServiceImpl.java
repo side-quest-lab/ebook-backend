@@ -1,10 +1,15 @@
 package com.ebook.backend.notification.service.impl;
 
 import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.common.exception.NotFoundException;
 import com.ebook.backend.notification.dto.NotificationMeta;
+import com.ebook.backend.notification.dto.NotificationPreferenceResponse;
 import com.ebook.backend.notification.dto.NotificationResponse;
 import com.ebook.backend.notification.dto.UnreadCountResponse;
+import com.ebook.backend.notification.dto.UpdateNotificationPreferenceRequest;
 import com.ebook.backend.notification.entity.Notification;
+import com.ebook.backend.notification.entity.NotificationPreference;
+import com.ebook.backend.notification.repository.NotificationPreferenceRepository;
 import com.ebook.backend.notification.repository.NotificationRepository;
 import com.ebook.backend.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +25,7 @@ import java.util.UUID;
 public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final NotificationPreferenceRepository notificationPreferenceRepository;
 
     @Override
     public Mono<ApiResponse<List<NotificationResponse>>> getNotifications(String userId, boolean unreadOnly, int offset, int limit) {
@@ -100,6 +106,45 @@ public class NotificationServiceImpl implements NotificationService {
                 .isNew(true)
                 .build();
         return notificationRepository.save(notification).map(this::toResponse);
+    }
+
+    @Override
+    public Mono<ApiResponse<List<NotificationPreferenceResponse>>> getNotificationPreferences(String userId) {
+        return notificationPreferenceRepository.findByUserId(userId)
+                .map(pref -> NotificationPreferenceResponse.builder()
+                        .type(pref.getType())
+                        .enabled(pref.getEnabled() != null ? pref.getEnabled() : true)
+                        .build())
+                .collectList()
+                .map(ApiResponse::success);
+    }
+
+    @Override
+    public Mono<ApiResponse<NotificationPreferenceResponse>> updateNotificationPreference(
+            String userId, UpdateNotificationPreferenceRequest request) {
+        return notificationPreferenceRepository.findByUserIdAndType(userId, request.getType())
+                .flatMap(existing -> {
+                    if (request.getEnabled() != null) existing.setEnabled(request.getEnabled());
+                    existing.setUpdatedAt(LocalDateTime.now());
+                    return notificationPreferenceRepository.save(existing);
+                })
+                .switchIfEmpty(Mono.defer(() -> {
+                    NotificationPreference pref = NotificationPreference.builder()
+                            .id(UUID.randomUUID().toString())
+                            .userId(userId)
+                            .type(request.getType())
+                            .enabled(request.getEnabled() != null ? request.getEnabled() : true)
+                            .createdAt(LocalDateTime.now())
+                            .updatedAt(LocalDateTime.now())
+                            .isNew(true)
+                            .build();
+                    return notificationPreferenceRepository.save(pref);
+                }))
+                .map(pref -> ApiResponse.success(
+                        NotificationPreferenceResponse.builder()
+                                .type(pref.getType())
+                                .enabled(pref.getEnabled())
+                                .build()));
     }
 
     private NotificationResponse toResponse(Notification notification) {

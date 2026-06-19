@@ -1,8 +1,10 @@
 package com.ebook.backend.notification.service;
 
 import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.notification.dto.NotificationPreferenceResponse;
 import com.ebook.backend.notification.dto.NotificationResponse;
 import com.ebook.backend.notification.dto.UnreadCountResponse;
+import com.ebook.backend.notification.dto.UpdateNotificationPreferenceRequest;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -26,4 +28,9 @@ public interface NotificationService {
             String body,
             String actionId,
             String actionType);
+
+    Mono<ApiResponse<List<NotificationPreferenceResponse>>> getNotificationPreferences(String userId);
+
+    Mono<ApiResponse<NotificationPreferenceResponse>> updateNotificationPreference(
+            String userId, UpdateNotificationPreferenceRequest request);
 }

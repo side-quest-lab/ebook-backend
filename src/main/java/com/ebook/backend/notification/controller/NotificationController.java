@@ -7,6 +7,7 @@ import com.ebook.backend.notification.service.NotificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -60,5 +61,20 @@ public class NotificationController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable String id) {
         return notificationService.deleteNotification(jwt.getSubject(), id);
+    }
+
+    @GetMapping("/preferences")
+    @Operation(summary = "Get the current user's notification preferences")
+    public Mono<ApiResponse<List<com.ebook.backend.notification.dto.NotificationPreferenceResponse>>> getPreferences(
+            @AuthenticationPrincipal Jwt jwt) {
+        return notificationService.getNotificationPreferences(jwt.getSubject());
+    }
+
+    @PatchMapping("/preferences")
+    @Operation(summary = "Upsert a notification preference for a type")
+    public Mono<ApiResponse<com.ebook.backend.notification.dto.NotificationPreferenceResponse>> updatePreference(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody com.ebook.backend.notification.dto.UpdateNotificationPreferenceRequest request) {
+        return notificationService.updateNotificationPreference(jwt.getSubject(), request);
     }
 }
