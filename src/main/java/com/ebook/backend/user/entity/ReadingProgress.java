@@ -39,6 +39,9 @@ public class ReadingProgress implements Persistable<String> {
     @Column("current_chapter")
     private Integer currentChapter;
 
+    @Column("status")
+    private String status;
+
     @Column("last_read_at")
     private LocalDateTime lastReadAt;
 

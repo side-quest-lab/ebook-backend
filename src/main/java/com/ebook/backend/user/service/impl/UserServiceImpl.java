@@ -253,6 +253,9 @@ public class UserServiceImpl implements UserService {
                         ) existing.setCurrentChapter(
                             request.getCurrentChapter()
                         );
+                        if (request.getStatus() != null) existing.setStatus(
+                            request.getStatus()
+                        );
                         existing.setLastReadAt(LocalDateTime.now());
                         existing.setUpdatedAt(LocalDateTime.now());
                         return readingProgressRepository.save(existing);
@@ -274,6 +277,7 @@ public class UserServiceImpl implements UserService {
                                         : 0
                                 )
                                 .currentChapter(request.getCurrentChapter())
+                                .status(request.getStatus())
                                 .lastReadAt(LocalDateTime.now())
                                 .createdAt(LocalDateTime.now())
                                 .updatedAt(LocalDateTime.now())

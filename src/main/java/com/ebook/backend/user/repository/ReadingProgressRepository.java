@@ -15,8 +15,12 @@ public interface ReadingProgressRepository extends ReactiveCrudRepository<Readin
     @Query("SELECT rp.* FROM reading_progress rp " +
             "INNER JOIN books b ON rp.book_id = b.id " +
             "WHERE rp.user_id = :userId " +
+            "AND (rp.status IS NULL OR rp.status NOT IN ('finished', 'abandoned')) " +
             "ORDER BY rp.last_read_at DESC LIMIT :limit OFFSET :offset")
     Flux<ReadingProgress> findByUserIdPaginated(String userId, int limit, int offset);
 
+    @Query("SELECT COUNT(*) FROM reading_progress rp " +
+            "WHERE rp.user_id = :userId " +
+            "AND (rp.status IS NULL OR rp.status NOT IN ('finished', 'abandoned'))")
     Mono<Long> countByUserId(String userId);
 }
