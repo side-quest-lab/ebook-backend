@@ -104,6 +104,17 @@ public class BookServiceImpl implements BookService {
     }
 
     @Override
+    public Mono<ApiResponse<List<BookListItemResponse>>> getSearchSuggestions(String query) {
+        if (query == null || query.isBlank()) {
+            return Mono.just(ApiResponse.success(java.util.Collections.emptyList()));
+        }
+        return bookRepository.findSuggestions(query, 5)
+                .map(this::toListItemResponse)
+                .collectList()
+                .map(ApiResponse::success);
+    }
+
+    @Override
     public Mono<ApiResponse<BookResponse>> getBookById(String id) {
         return bookRepository.findById(id)
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")))

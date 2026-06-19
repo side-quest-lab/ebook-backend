@@ -79,6 +79,14 @@ public class BookController {
         return bookService.searchBooks(q, category, format, offset, limit);
     }
 
+    @GetMapping("/search/suggestions")
+    @Operation(summary = "Get lightweight search suggestions (top 5 matches)")
+    public Mono<ApiResponse<List<BookListItemResponse>>> searchSuggestions(
+        @RequestParam String q
+    ) {
+        return bookService.getSearchSuggestions(q);
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get book detail by ID")
     public Mono<ApiResponse<BookResponse>> getBookById(

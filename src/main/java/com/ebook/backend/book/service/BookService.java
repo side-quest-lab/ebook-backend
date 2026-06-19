@@ -19,6 +19,8 @@ public interface BookService {
 
     Mono<ApiResponse<List<BookListItemResponse>>> searchBooks(String query, String category, String format, int offset, int limit);
 
+    Mono<ApiResponse<List<BookListItemResponse>>> getSearchSuggestions(String query);
+
     Mono<ApiResponse<BookResponse>> getBookById(String id);
 
     Mono<ApiResponse<List<BookListItemResponse>>> getSimilarBooks(String bookId, int offset, int limit);

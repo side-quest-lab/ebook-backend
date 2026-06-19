@@ -56,4 +56,10 @@ public interface BookRepository extends ReactiveCrudRepository<Book, String> {
     Mono<Long> countByIsTrendingTrue();
 
     Mono<Long> countByStatus(String status);
+
+    @Query("SELECT * FROM books WHERE " +
+            "LOWER(title) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(author) LIKE LOWER(CONCAT('%', :query, '%')) " +
+            "ORDER BY rating DESC NULLS LAST, created_at DESC LIMIT :limit")
+    Flux<Book> findSuggestions(String query, int limit);
 }
