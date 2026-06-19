@@ -74,6 +74,32 @@ public class StatsServiceImpl implements StatsService {
     }
 
     @Override
+    public Mono<Void> incrementReadingTime(String userId, LocalDate date, int minutesToAdd) {
+        return readingStatRepository.findByUserIdAndDate(userId, date)
+                .flatMap(existing -> {
+                    int current = existing.getReadingTimeMinutes() != null ? existing.getReadingTimeMinutes() : 0;
+                    existing.setReadingTimeMinutes(current + minutesToAdd);
+                    existing.setUpdatedAt(LocalDateTime.now());
+                    return readingStatRepository.save(existing);
+                })
+                .switchIfEmpty(Mono.defer(() -> {
+                    ReadingStat stat = ReadingStat.builder()
+                            .id(UUID.randomUUID().toString())
+                            .userId(userId)
+                            .date(date)
+                            .pagesRead(0)
+                            .readingTimeMinutes(minutesToAdd)
+                            .booksCompleted(0)
+                            .createdAt(LocalDateTime.now())
+                            .updatedAt(LocalDateTime.now())
+                            .isNew(true)
+                            .build();
+                    return readingStatRepository.save(stat);
+                }))
+                .then();
+    }
+
+    @Override
     public Mono<ApiResponse<List<AchievementResponse>>> getAchievements(String userId) {
         Mono<List<UserAchievement>> userAchievementsMono = userAchievementRepository.findByUserId(userId)
                 .collectList();
