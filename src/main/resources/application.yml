@@ -51,7 +51,7 @@ keycloak:
 app:
   password-reset:
     web-base-url: ${PASSWORD_RESET_WEB_URL}
-    mobile-scheme: ${PASSWORD_RESET_MOBILE_SCHEM}
+    mobile-scheme: ${PASSWORD_RESET_MOBILE_SCHEME}
   email:
     from: ${EMAIL_FROM}
     resend-api-key: ${RESEND_API_KEY}
