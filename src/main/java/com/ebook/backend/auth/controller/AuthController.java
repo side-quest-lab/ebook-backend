@@ -45,6 +45,14 @@ public class AuthController {
                 .map(res -> ApiResponse.success(res, "Current user fetched"));
     }
 
+    @PostMapping("/change-password")
+    @SecurityRequirement(name = "bearerAuth")
+    public Mono<ApiResponse<Void>> changePassword(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        return authService.changePassword(jwt.getSubject(), request);
+    }
+
     @PostMapping("/logout")
     public Mono<ApiResponse<Void>> logout(@RequestBody RefreshTokenRequest request) {
         return authService.logout(request.getRefreshToken())

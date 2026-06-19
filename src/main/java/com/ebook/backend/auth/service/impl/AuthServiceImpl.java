@@ -121,6 +121,32 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public Mono<ApiResponse<Void>> changePassword(
+        String userId,
+        ChangePasswordRequest request
+    ) {
+        return userRepository
+            .findById(userId)
+            .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))
+            .flatMap(user ->
+                keycloakService
+                    .authenticate(
+                        new LoginRequest(user.getEmail(), request.getOldPassword())
+                    )
+                    .flatMap(tokens ->
+                        keycloakService.setPassword(
+                                user.getId(),
+                                request.getNewPassword()
+                            )
+                            .thenReturn(ApiResponse.success(
+                                null,
+                                "Password changed successfully"
+                            ))
+                    )
+            );
+    }
+
+    @Override
     public Mono<ApiResponse<Void>> forgotPassword(
         ForgotPasswordRequest request
     ) {

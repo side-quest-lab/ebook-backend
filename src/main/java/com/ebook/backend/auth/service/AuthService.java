@@ -20,4 +20,6 @@ public interface AuthService {
     Mono<ApiResponse<Void>> forgotPassword(ForgotPasswordRequest request);
 
     Mono<ApiResponse<Void>> resetPassword(ResetPasswordRequest request);
+
+    Mono<ApiResponse<Void>> changePassword(String userId, ChangePasswordRequest request);
 }
