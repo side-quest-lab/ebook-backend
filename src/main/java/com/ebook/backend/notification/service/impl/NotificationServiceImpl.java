@@ -13,6 +13,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -74,6 +75,31 @@ public class NotificationServiceImpl implements NotificationService {
                     return notificationRepository.delete(notification);
                 })
                 .thenReturn(ApiResponse.success(null, "Notification deleted"));
+    }
+
+    @Override
+    public Mono<NotificationResponse> createNotification(
+            String userId,
+            String type,
+            String title,
+            String body,
+            String actionId,
+            String actionType) {
+        LocalDateTime now = LocalDateTime.now();
+        Notification notification = Notification.builder()
+                .id(UUID.randomUUID().toString())
+                .userId(userId)
+                .type(type)
+                .title(title)
+                .body(body)
+                .isRead(false)
+                .actionId(actionId)
+                .actionType(actionType)
+                .createdAt(now)
+                .updatedAt(now)
+                .isNew(true)
+                .build();
+        return notificationRepository.save(notification).map(this::toResponse);
     }
 
     private NotificationResponse toResponse(Notification notification) {

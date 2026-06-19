@@ -18,4 +18,12 @@ public interface NotificationService {
     Mono<ApiResponse<Void>> markAllAsRead(String userId);
 
     Mono<ApiResponse<Void>> deleteNotification(String userId, String notificationId);
+
+    Mono<NotificationResponse> createNotification(
+            String userId,
+            String type,
+            String title,
+            String body,
+            String actionId,
+            String actionType);
 }
