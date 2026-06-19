@@ -1,6 +1,7 @@
 package com.ebook.backend.user.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -18,4 +19,8 @@ public class UpsertReadingProgressRequest {
     private Integer currentPage;
 
     private Integer currentChapter;
+
+    @Min(value = 0, message = "durationSeconds must be >= 0")
+    @Schema(description = "Optional reading duration in seconds; rolled up into today's ReadingStat.readingTimeMinutes")
+    private Integer durationSeconds;
 }

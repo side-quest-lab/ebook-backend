@@ -3,7 +3,7 @@ package com.ebook.backend.user.service.impl;
 import com.ebook.backend.book.entity.Book;
 import com.ebook.backend.book.repository.BookRepository;
 import com.ebook.backend.common.api_response.ApiResponse;
-import com.ebook.backend.common.api_response.ApiResponseCode;
+import com.ebook.backend.stats.service.StatsService;
 import com.ebook.backend.user.dto.*;
 import com.ebook.backend.user.entity.ReadingProgress;
 import com.ebook.backend.user.entity.User;
@@ -12,14 +12,14 @@ import com.ebook.backend.user.repository.ReadingProgressRepository;
 import com.ebook.backend.user.repository.UserLibraryRepository;
 import com.ebook.backend.user.repository.UserRepository;
 import com.ebook.backend.user.service.UserService;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,174 +29,296 @@ public class UserServiceImpl implements UserService {
     private final UserLibraryRepository userLibraryRepository;
     private final ReadingProgressRepository readingProgressRepository;
     private final BookRepository bookRepository;
+    private final StatsService statsService;
 
     @Override
     public Mono<ApiResponse<UserProfileResponse>> getProfile(String userId) {
-        return userRepository.findById(userId)
-                .switchIfEmpty(Mono.error(new IllegalArgumentException("User not found")))
-                .map(this::toProfileResponse)
-                .map(ApiResponse::success);
+        return userRepository
+            .findById(userId)
+            .switchIfEmpty(
+                Mono.error(new IllegalArgumentException("User not found"))
+            )
+            .map(this::toProfileResponse)
+            .map(ApiResponse::success);
     }
 
     @Override
-    public Mono<ApiResponse<UserProfileResponse>> updateProfile(String userId, UpdateProfileRequest request) {
-        return userRepository.findById(userId)
-                .switchIfEmpty(Mono.error(new IllegalArgumentException("User not found")))
-                .flatMap(user -> {
-                    if (request.getFirstName() != null) user.setFirstName(request.getFirstName());
-                    if (request.getLastName() != null) user.setLastName(request.getLastName());
-                    if (request.getBio() != null) user.setBio(request.getBio());
-                    if (request.getPhone() != null) user.setPhone(request.getPhone());
-                    if (request.getFavoriteGenres() != null) user.setFavoriteGenres(request.getFavoriteGenres());
-                    user.setUpdatedAt(LocalDateTime.now());
-                    return userRepository.save(user);
-                })
-                .map(this::toProfileResponse)
-                .map(ApiResponse::success);
+    public Mono<ApiResponse<UserProfileResponse>> updateProfile(
+        String userId,
+        UpdateProfileRequest request
+    ) {
+        return userRepository
+            .findById(userId)
+            .switchIfEmpty(
+                Mono.error(new IllegalArgumentException("User not found"))
+            )
+            .flatMap(user -> {
+                if (request.getFirstName() != null) user.setFirstName(
+                    request.getFirstName()
+                );
+                if (request.getLastName() != null) user.setLastName(
+                    request.getLastName()
+                );
+                if (request.getBio() != null) user.setBio(request.getBio());
+                if (request.getPhone() != null) user.setPhone(
+                    request.getPhone()
+                );
+                if (request.getFavoriteGenres() != null) user.setFavoriteGenres(
+                    request.getFavoriteGenres()
+                );
+                user.setUpdatedAt(LocalDateTime.now());
+                return userRepository.save(user);
+            })
+            .map(this::toProfileResponse)
+            .map(ApiResponse::success);
     }
 
     @Override
-    public Mono<ApiResponse<List<UserLibraryItemResponse>>> getLibrary(String userId, String shelfType, int offset, int limit) {
+    public Mono<ApiResponse<List<UserLibraryItemResponse>>> getLibrary(
+        String userId,
+        String shelfType,
+        int offset,
+        int limit
+    ) {
         Flux<UserLibrary> libraryFlux;
         if (shelfType != null && !shelfType.isBlank()) {
-            libraryFlux = userLibraryRepository.findByUserIdAndShelfType(userId, shelfType);
+            libraryFlux = userLibraryRepository.findByUserIdAndShelfType(
+                userId,
+                shelfType
+            );
         } else {
             libraryFlux = userLibraryRepository.findByUserId(userId);
         }
 
         return libraryFlux
-                .skip(offset)
-                .take(limit)
-                .flatMap(this::toLibraryItemResponse)
-                .collectList()
-                .zipWith(libraryFlux.count())
-                .map(tuple -> ApiResponse.withMeta(tuple.getT1(),
-                        new ApiResponse.Meta(tuple.getT2(), limit, offset)));
+            .skip(offset)
+            .take(limit)
+            .flatMap(this::toLibraryItemResponse)
+            .collectList()
+            .zipWith(libraryFlux.count())
+            .map(tuple ->
+                ApiResponse.withMeta(
+                    tuple.getT1(),
+                    new ApiResponse.Meta(tuple.getT2(), limit, offset)
+                )
+            );
     }
 
     @Override
-    public Mono<ApiResponse<UserLibraryItemResponse>> addToLibrary(String userId, String bookId, String shelfType) {
-        return userLibraryRepository.existsByUserIdAndBookIdAndShelfType(userId, bookId, shelfType)
-                .flatMap(exists -> {
-                    if (exists) {
-                        return Mono.error(new IllegalArgumentException("Book already in this shelf"));
-                    }
-                    return bookRepository.findById(bookId)
-                            .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")));
-                })
-                .flatMap(book -> {
-                    UserLibrary libraryItem = UserLibrary.builder()
-                            .id(UUID.randomUUID().toString())
-                            .userId(userId)
-                            .bookId(bookId)
-                            .shelfType(shelfType)
-                            .createdAt(LocalDateTime.now())
-                            .updatedAt(LocalDateTime.now())
-                            .isNew(true)
-                            .build();
-                    return userLibraryRepository.save(libraryItem)
-                            .flatMap(saved -> toLibraryItemResponse(saved));
-                })
-                .map(ApiResponse::success);
+    public Mono<ApiResponse<UserLibraryItemResponse>> addToLibrary(
+        String userId,
+        String bookId,
+        String shelfType
+    ) {
+        return userLibraryRepository
+            .existsByUserIdAndBookIdAndShelfType(userId, bookId, shelfType)
+            .flatMap(exists -> {
+                if (exists) {
+                    return Mono.error(
+                        new IllegalArgumentException(
+                            "Book already in this shelf"
+                        )
+                    );
+                }
+                return bookRepository
+                    .findById(bookId)
+                    .switchIfEmpty(
+                        Mono.error(
+                            new IllegalArgumentException("Book not found")
+                        )
+                    );
+            })
+            .flatMap(book -> {
+                UserLibrary libraryItem = UserLibrary.builder()
+                    .id(UUID.randomUUID().toString())
+                    .userId(userId)
+                    .bookId(bookId)
+                    .shelfType(shelfType)
+                    .createdAt(LocalDateTime.now())
+                    .updatedAt(LocalDateTime.now())
+                    .isNew(true)
+                    .build();
+                return userLibraryRepository
+                    .save(libraryItem)
+                    .flatMap(saved -> toLibraryItemResponse(saved));
+            })
+            .map(ApiResponse::success);
     }
 
     @Override
-    public Mono<ApiResponse<Void>> removeFromLibrary(String userId, String bookId, String shelfType) {
+    public Mono<ApiResponse<Void>> removeFromLibrary(
+        String userId,
+        String bookId,
+        String shelfType
+    ) {
         Mono<Void> deleteOp;
         if (shelfType != null && !shelfType.isBlank()) {
-            deleteOp = userLibraryRepository.deleteByUserIdAndBookIdAndShelfType(userId, bookId, shelfType);
+            deleteOp =
+                userLibraryRepository.deleteByUserIdAndBookIdAndShelfType(
+                    userId,
+                    bookId,
+                    shelfType
+                );
         } else {
-            deleteOp = userLibraryRepository.deleteByUserIdAndBookId(userId, bookId);
+            deleteOp = userLibraryRepository.deleteByUserIdAndBookId(
+                userId,
+                bookId
+            );
         }
-        return deleteOp.thenReturn(ApiResponse.success(null, "Removed from library"));
+        return deleteOp.thenReturn(
+            ApiResponse.success(null, "Removed from library")
+        );
     }
 
     @Override
-    public Mono<ApiResponse<List<ContinueReadingResponse>>> getContinueReading(String userId, int offset, int limit) {
-        return readingProgressRepository.findByUserIdPaginated(userId, limit, offset)
-                .flatMap(this::toContinueReadingResponse)
-                .collectList()
-                .zipWith(readingProgressRepository.countByUserId(userId))
-                .map(tuple -> ApiResponse.withMeta(tuple.getT1(),
-                        new ApiResponse.Meta(tuple.getT2(), limit, offset)));
-    }
-
-    @Override
-    public Mono<ApiResponse<Void>> upsertReadingProgress(String userId, UpsertReadingProgressRequest request) {
-        return bookRepository.findById(request.getBookId())
-                .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")))
-                .flatMap(book -> readingProgressRepository.findByUserIdAndBookId(userId, request.getBookId())
-                        .flatMap(existing -> {
-                            if (request.getProgressPercent() != null) existing.setProgressPercent(request.getProgressPercent());
-                            if (request.getCurrentPage() != null) existing.setCurrentPage(request.getCurrentPage());
-                            if (request.getCurrentChapter() != null) existing.setCurrentChapter(request.getCurrentChapter());
-                            existing.setLastReadAt(LocalDateTime.now());
-                            existing.setUpdatedAt(LocalDateTime.now());
-                            return readingProgressRepository.save(existing);
-                        })
-                        .switchIfEmpty(Mono.defer(() -> {
-                            ReadingProgress progress = ReadingProgress.builder()
-                                    .id(UUID.randomUUID().toString())
-                                    .userId(userId)
-                                    .bookId(request.getBookId())
-                                    .progressPercent(request.getProgressPercent() != null ? request.getProgressPercent() : java.math.BigDecimal.ZERO)
-                                    .currentPage(request.getCurrentPage() != null ? request.getCurrentPage() : 0)
-                                    .currentChapter(request.getCurrentChapter())
-                                    .lastReadAt(LocalDateTime.now())
-                                    .createdAt(LocalDateTime.now())
-                                    .updatedAt(LocalDateTime.now())
-                                    .isNew(true)
-                                    .build();
-                            return readingProgressRepository.save(progress);
-                        }))
+    public Mono<ApiResponse<List<ContinueReadingResponse>>> getContinueReading(
+        String userId,
+        int offset,
+        int limit
+    ) {
+        return readingProgressRepository
+            .findByUserIdPaginated(userId, limit, offset)
+            .flatMap(this::toContinueReadingResponse)
+            .collectList()
+            .zipWith(readingProgressRepository.countByUserId(userId))
+            .map(tuple ->
+                ApiResponse.withMeta(
+                    tuple.getT1(),
+                    new ApiResponse.Meta(tuple.getT2(), limit, offset)
                 )
-                .thenReturn(ApiResponse.success(null, "Reading progress updated"));
+            );
+    }
+
+    @Override
+    public Mono<ApiResponse<Void>> upsertReadingProgress(
+        String userId,
+        UpsertReadingProgressRequest request
+    ) {
+        Mono<ReadingProgress> progressMono = bookRepository
+            .findById(request.getBookId())
+            .switchIfEmpty(
+                Mono.error(new IllegalArgumentException("Book not found"))
+            )
+            .flatMap(book ->
+                readingProgressRepository
+                    .findByUserIdAndBookId(userId, request.getBookId())
+                    .flatMap(existing -> {
+                        if (
+                            request.getProgressPercent() != null
+                        ) existing.setProgressPercent(
+                            request.getProgressPercent()
+                        );
+                        if (
+                            request.getCurrentPage() != null
+                        ) existing.setCurrentPage(request.getCurrentPage());
+                        if (
+                            request.getCurrentChapter() != null
+                        ) existing.setCurrentChapter(
+                            request.getCurrentChapter()
+                        );
+                        existing.setLastReadAt(LocalDateTime.now());
+                        existing.setUpdatedAt(LocalDateTime.now());
+                        return readingProgressRepository.save(existing);
+                    })
+                    .switchIfEmpty(
+                        Mono.defer(() -> {
+                            ReadingProgress progress = ReadingProgress.builder()
+                                .id(UUID.randomUUID().toString())
+                                .userId(userId)
+                                .bookId(request.getBookId())
+                                .progressPercent(
+                                    request.getProgressPercent() != null
+                                        ? request.getProgressPercent()
+                                        : java.math.BigDecimal.ZERO
+                                )
+                                .currentPage(
+                                    request.getCurrentPage() != null
+                                        ? request.getCurrentPage()
+                                        : 0
+                                )
+                                .currentChapter(request.getCurrentChapter())
+                                .lastReadAt(LocalDateTime.now())
+                                .createdAt(LocalDateTime.now())
+                                .updatedAt(LocalDateTime.now())
+                                .isNew(true)
+                                .build();
+                            return readingProgressRepository.save(progress);
+                        })
+                    )
+            );
+
+        return progressMono
+            .flatMap(progress -> {
+                if (
+                    request.getDurationSeconds() != null &&
+                    request.getDurationSeconds() > 0
+                ) {
+                    int minutes = (int) Math.ceil(
+                        request.getDurationSeconds() / 60.0
+                    );
+                    return statsService
+                        .incrementReadingTime(userId, LocalDate.now(), minutes)
+                        .thenReturn(progress);
+                }
+                return Mono.just(progress);
+            })
+            .thenReturn(ApiResponse.success(null, "Reading progress updated"));
     }
 
     private UserProfileResponse toProfileResponse(User user) {
         return UserProfileResponse.builder()
-                .id(user.getId())
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .email(user.getEmail())
-                .avatarUrl(user.getAvatarUrl())
-                .tier(user.getTier())
-                .bio(user.getBio())
-                .phone(user.getPhone())
-                .favoriteGenres(user.getFavoriteGenres())
-                .booksRead(user.getBooksRead())
-                .currentStreak(user.getCurrentStreak())
-                .longestStreak(user.getLongestStreak())
-                .totalReadingTimeMinutes(user.getTotalReadingTimeMinutes())
-                .joinDate(user.getJoinDate())
-                .build();
+            .id(user.getId())
+            .firstName(user.getFirstName())
+            .lastName(user.getLastName())
+            .email(user.getEmail())
+            .avatarUrl(user.getAvatarUrl())
+            .tier(user.getTier())
+            .bio(user.getBio())
+            .phone(user.getPhone())
+            .favoriteGenres(user.getFavoriteGenres())
+            .booksRead(user.getBooksRead())
+            .currentStreak(user.getCurrentStreak())
+            .longestStreak(user.getLongestStreak())
+            .totalReadingTimeMinutes(user.getTotalReadingTimeMinutes())
+            .joinDate(user.getJoinDate())
+            .build();
     }
 
-    private Mono<UserLibraryItemResponse> toLibraryItemResponse(UserLibrary item) {
-        return bookRepository.findById(item.getBookId())
-                .map(book -> UserLibraryItemResponse.builder()
-                        .id(item.getId())
-                        .bookId(book.getId())
-                        .title(book.getTitle())
-                        .author(book.getAuthor())
-                        .coverUrl(book.getCoverUrl())
-                        .shelfType(item.getShelfType())
-                        .addedAt(item.getCreatedAt())
-                        .build());
+    private Mono<UserLibraryItemResponse> toLibraryItemResponse(
+        UserLibrary item
+    ) {
+        return bookRepository
+            .findById(item.getBookId())
+            .map(book ->
+                UserLibraryItemResponse.builder()
+                    .id(item.getId())
+                    .bookId(book.getId())
+                    .title(book.getTitle())
+                    .author(book.getAuthor())
+                    .coverUrl(book.getCoverUrl())
+                    .shelfType(item.getShelfType())
+                    .addedAt(item.getCreatedAt())
+                    .build()
+            );
     }
 
-    private Mono<ContinueReadingResponse> toContinueReadingResponse(ReadingProgress progress) {
-        return bookRepository.findById(progress.getBookId())
-                .map(book -> ContinueReadingResponse.builder()
-                        .progressId(progress.getId())
-                        .bookId(book.getId())
-                        .title(book.getTitle())
-                        .author(book.getAuthor())
-                        .coverUrl(book.getCoverUrl())
-                        .progressPercent(progress.getProgressPercent())
-                        .currentPage(progress.getCurrentPage())
-                        .currentChapter(progress.getCurrentChapter())
-                        .lastReadAt(progress.getLastReadAt())
-                        .build());
+    private Mono<ContinueReadingResponse> toContinueReadingResponse(
+        ReadingProgress progress
+    ) {
+        return bookRepository
+            .findById(progress.getBookId())
+            .map(book ->
+                ContinueReadingResponse.builder()
+                    .progressId(progress.getId())
+                    .bookId(book.getId())
+                    .title(book.getTitle())
+                    .author(book.getAuthor())
+                    .coverUrl(book.getCoverUrl())
+                    .progressPercent(progress.getProgressPercent())
+                    .currentPage(progress.getCurrentPage())
+                    .currentChapter(progress.getCurrentChapter())
+                    .lastReadAt(progress.getLastReadAt())
+                    .build()
+            );
     }
 }
