@@ -44,6 +44,18 @@ public class GlobalExceptionHandler {
         return Mono.just(ResponseEntity.ok(response));
     }
 
+    @ExceptionHandler(FieldValidationException.class)
+    public Mono<ResponseEntity<ApiResponse<Map<String, String>>>> handleFieldValidation(
+            FieldValidationException ex,
+            ServerWebExchange exchange) {
+        ApiResponse<Map<String, String>> response = ApiResponse.error(
+                ApiResponseCode.VALIDATION_ERROR,
+                "Validation failed",
+                ex.getFieldErrors()
+        );
+        return Mono.just(ResponseEntity.ok(response));
+    }
+
     @ExceptionHandler(InvalidCredentialsException.class)
     public Mono<ResponseEntity<ApiResponse<Void>>> handleInvalidCredentials(
             InvalidCredentialsException ex,
