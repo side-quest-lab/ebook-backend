@@ -1,8 +1,10 @@
 package com.ebook.backend.auth.service.impl;
 
 import com.ebook.backend.auth.dto.*;
+import com.ebook.backend.auth.entity.EmailVerificationToken;
 import com.ebook.backend.auth.entity.PasswordResetToken;
 import com.ebook.backend.auth.model.MembershipTier;
+import com.ebook.backend.auth.repository.EmailVerificationTokenRepository;
 import com.ebook.backend.auth.repository.PasswordResetTokenRepository;
 import com.ebook.backend.auth.service.AuthService;
 import com.ebook.backend.auth.service.EmailService;
@@ -27,6 +29,7 @@ public class AuthServiceImpl implements AuthService {
     private final KeycloakService keycloakService;
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final EmailService emailService;
 
     @Value("${app.password-reset.web-base-url}")
@@ -221,6 +224,58 @@ public class AuthServiceImpl implements AuthService {
             })
             .thenReturn(
                 ApiResponse.success(null, "Password reset successfully")
+            );
+    }
+
+    @Override
+    public Mono<ApiResponse<Void>> verifyEmail(VerifyEmailRequest request) {
+        return emailVerificationTokenRepository
+            .findByToken(request.getToken())
+            .switchIfEmpty(
+                Mono.error(new UnauthorizedException("Invalid or expired token"))
+            )
+            .flatMap(token -> {
+                if (
+                    token.getUsedAt() != null ||
+                    token.getExpiresAt().isBefore(LocalDateTime.now())
+                ) {
+                    return Mono.error(
+                        new UnauthorizedException("Invalid or expired token")
+                    );
+                }
+                token.setUsedAt(LocalDateTime.now());
+                return emailVerificationTokenRepository.save(token);
+            })
+            .thenReturn(ApiResponse.success(null, "Email verified successfully"));
+    }
+
+    @Override
+    public Mono<ApiResponse<Void>> resendVerification(
+        ResendVerificationRequest request
+    ) {
+        return userRepository
+            .findByEmail(request.getEmail())
+            .flatMap(user -> {
+                String token = UUID.randomUUID().toString();
+                EmailVerificationToken verificationToken =
+                    EmailVerificationToken.builder()
+                        .id(UUID.randomUUID().toString())
+                        .userId(user.getId())
+                        .email(user.getEmail())
+                        .token(token)
+                        .expiresAt(
+                            LocalDateTime.now().plusHours(24)
+                        )
+                        .createdAt(LocalDateTime.now())
+                        .isNew(true)
+                        .build();
+                return emailVerificationTokenRepository.save(verificationToken);
+            })
+            .thenReturn(
+                ApiResponse.success(
+                    null,
+                    "If the email exists, a verification link has been sent."
+                )
             );
     }
 

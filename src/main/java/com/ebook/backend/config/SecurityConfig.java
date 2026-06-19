@@ -70,6 +70,7 @@ public class SecurityConfig {
                                 "/api/auth/login", "/api/auth/register",
                                 "/api/auth/refresh", "/api/auth/logout",
                                 "/api/auth/forgot-password", "/api/auth/reset-password",
+                                "/api/auth/verify-email", "/api/auth/resend-verification",
                                 "/api/books", "/api/books/featured", "/api/books/trending",
                                 "/api/books/search", "/api/books/{id}", "/api/books/{id}/similar",
                                 "/api/books/{id}/reviews", "/api/books/{id}/summary",

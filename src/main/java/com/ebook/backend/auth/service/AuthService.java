@@ -22,4 +22,8 @@ public interface AuthService {
     Mono<ApiResponse<Void>> resetPassword(ResetPasswordRequest request);
 
     Mono<ApiResponse<Void>> changePassword(String userId, ChangePasswordRequest request);
+
+    Mono<ApiResponse<Void>> verifyEmail(VerifyEmailRequest request);
+
+    Mono<ApiResponse<Void>> resendVerification(ResendVerificationRequest request);
 }
