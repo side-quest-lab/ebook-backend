@@ -151,6 +151,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public Mono<ApiResponse<Void>> forgotPassword(
+        String platform,
         ForgotPasswordRequest request
     ) {
         return userRepository
@@ -166,7 +167,7 @@ public class AuthServiceImpl implements AuthService {
                     .createdAt(LocalDateTime.now())
                     .isNew(true)
                     .build();
-                String resetLink = buildResetLink(request.getPlatform(), token);
+                String resetLink = buildResetLink(platform, token);
                 return passwordResetTokenRepository
                     .save(resetToken)
                     .delayUntil(saved ->

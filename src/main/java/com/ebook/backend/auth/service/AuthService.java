@@ -17,7 +17,7 @@ public interface AuthService {
 
     Mono<Void> logout(String refreshToken);
 
-    Mono<ApiResponse<Void>> forgotPassword(ForgotPasswordRequest request);
+    Mono<ApiResponse<Void>> forgotPassword(String platform, ForgotPasswordRequest request);
 
     Mono<ApiResponse<Void>> resetPassword(ResetPasswordRequest request);
 

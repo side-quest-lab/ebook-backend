@@ -60,8 +60,10 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public Mono<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        return authService.forgotPassword(request);
+    public Mono<ApiResponse<Void>> forgotPassword(
+            @RequestParam(value = "platform", required = false) String platform,
+            @Valid @RequestBody ForgotPasswordRequest request) {
+        return authService.forgotPassword(platform, request);
     }
 
     @PostMapping("/reset-password")
