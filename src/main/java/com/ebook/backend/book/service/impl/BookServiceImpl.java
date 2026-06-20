@@ -95,10 +95,20 @@ public class BookServiceImpl implements BookService {
 
     @Override
     public Mono<ApiResponse<List<BookListItemResponse>>> searchBooks(String query, String category, String format, int offset, int limit) {
-        return bookRepository.search(query, query, null, limit, offset)
+        Flux<Book> booksFlux = bookRepository.search(query, query, null,
+                (category != null && !category.isBlank()) ? category : null, limit, offset);
+
+        if (format != null && !format.isBlank()) {
+            booksFlux = booksFlux.filter(book -> parseList(book.getFormats()).contains(format));
+        }
+
+        Mono<Long> countMono = bookRepository.countSearch(query, query, null,
+                (category != null && !category.isBlank()) ? category : null);
+
+        return booksFlux
                 .map(this::toListItemResponse)
                 .collectList()
-                .zipWith(bookRepository.countSearch(query, query, null))
+                .zipWith(countMono)
                 .map(tuple -> ApiResponse.withMeta(tuple.getT1(),
                         new ApiResponse.Meta(tuple.getT2(), limit, offset)));
     }

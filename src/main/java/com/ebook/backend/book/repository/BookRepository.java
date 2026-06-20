@@ -20,18 +20,25 @@ public interface BookRepository extends ReactiveCrudRepository<Book, String> {
     @Query("SELECT * FROM books WHERE status = :status ORDER BY created_at DESC LIMIT :limit OFFSET :offset")
     Flux<Book> findByStatusPaginated(String status, int limit, int offset);
 
-    @Query("SELECT * FROM books WHERE " +
-            "(:title IS NULL OR LOWER(title) LIKE LOWER(CONCAT('%', :title, '%'))) AND " +
-            "(:author IS NULL OR LOWER(author) LIKE LOWER(CONCAT('%', :author, '%'))) AND " +
-            "(:isbn IS NULL OR isbn = :isbn) " +
-            "ORDER BY rating DESC LIMIT :limit OFFSET :offset")
-    Flux<Book> search(String title, String author, String isbn, int limit, int offset);
+    @Query("SELECT b.* FROM books b " +
+            "LEFT JOIN book_categories bc ON b.id = bc.book_id " +
+            "WHERE " +
+            "(:title IS NULL OR LOWER(b.title) LIKE LOWER(CONCAT('%', :title, '%'))) AND " +
+            "(:author IS NULL OR LOWER(b.author) LIKE LOWER(CONCAT('%', :author, '%'))) AND " +
+            "(:isbn IS NULL OR b.isbn = :isbn) AND " +
+            "(:categoryId IS NULL OR bc.category_id = :categoryId) " +
+            "GROUP BY b.id " +
+            "ORDER BY b.rating DESC LIMIT :limit OFFSET :offset")
+    Flux<Book> search(String title, String author, String isbn, String categoryId, int limit, int offset);
 
-    @Query("SELECT COUNT(*) FROM books WHERE " +
-            "(:title IS NULL OR LOWER(title) LIKE LOWER(CONCAT('%', :title, '%'))) AND " +
-            "(:author IS NULL OR LOWER(author) LIKE LOWER(CONCAT('%', :author, '%'))) AND " +
-            "(:isbn IS NULL OR isbn = :isbn)")
-    Mono<Long> countSearch(String title, String author, String isbn);
+    @Query("SELECT COUNT(DISTINCT b.id) FROM books b " +
+            "LEFT JOIN book_categories bc ON b.id = bc.book_id " +
+            "WHERE " +
+            "(:title IS NULL OR LOWER(b.title) LIKE LOWER(CONCAT('%', :title, '%'))) AND " +
+            "(:author IS NULL OR LOWER(b.author) LIKE LOWER(CONCAT('%', :author, '%'))) AND " +
+            "(:isbn IS NULL OR b.isbn = :isbn) AND " +
+            "(:categoryId IS NULL OR bc.category_id = :categoryId)")
+    Mono<Long> countSearch(String title, String author, String isbn, String categoryId);
 
     @Query("SELECT DISTINCT b.* FROM books b " +
             "INNER JOIN book_categories bc ON b.id = bc.book_id " +
