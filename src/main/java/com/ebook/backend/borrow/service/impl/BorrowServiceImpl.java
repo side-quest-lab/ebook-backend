@@ -182,7 +182,8 @@ public class BorrowServiceImpl implements BorrowService {
                         return Mono.error(new IllegalArgumentException("Maximum renewals reached"));
                     }
                     return userRepository.findById(userId)
-                            .flatMap(user -> membershipLimitRepository.findById(user.getTier() != null ? user.getTier() : "FREE"))
+                            .flatMap(user -> membershipLimitRepository.findById(user.getTier() != null ? user.getTier() : "FREE")
+                                    .defaultIfEmpty(defaultLimits()))
                             .flatMap(limits -> {
                                 borrow.setRenewalCount(borrow.getRenewalCount() + 1);
                                 borrow.setDueDate(borrow.getDueDate().plusDays(limits.getBorrowDurationDays()));
@@ -237,8 +238,7 @@ public class BorrowServiceImpl implements BorrowService {
     private Mono<Borrow> borrowPhysicalBook(String userId, Book book, BorrowRequest request, User user) {
         return membershipLimitRepository.findById(user.getTier() != null ? user.getTier() : "FREE")
                 .defaultIfEmpty(defaultLimits())
-                .flatMap(limits -> bookCopyRepository.findByCopyCode(null)
-                        .then(findAvailableCopy(book.getId(), request.getFormatType()))
+                .flatMap(limits -> findAvailableCopy(book.getId(), request.getFormatType())
                         .switchIfEmpty(Mono.error(new IllegalArgumentException("No available copies")))
                         .flatMap(copy -> {
                             copy.setStatus("borrowed");
