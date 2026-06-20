@@ -18,48 +18,63 @@ import java.nio.charset.StandardCharsets;
 @Service
 public class EmailServiceImpl implements EmailService {
 
-    private static final String TEMPLATE_PATH = "templates/password-reset-email.html";
+    private static final String PASSWORD_RESET_TEMPLATE = "templates/password-reset-email.html";
+    private static final String VERIFICATION_TEMPLATE = "templates/verify-email.html";
     private static final String LINK_PLACEHOLDER = "{{resetLink}}";
-    private static final String SUBJECT = "Reset your password";
+    private static final String VERIFY_LINK_PLACEHOLDER = "{{verifyLink}}";
+    private static final String PASSWORD_RESET_SUBJECT = "Reset your password";
+    private static final String VERIFICATION_SUBJECT = "Verify your email";
 
     private final Resend resend;
-    private final String template;
+    private final String passwordResetTemplate;
+    private final String verificationTemplate;
 
     @Value("${app.email.from}")
     private String fromAddress;
 
     public EmailServiceImpl(@Value("${app.email.resend-api-key}") String apiKey) {
         this.resend = new Resend(apiKey);
-        this.template = loadTemplate();
+        this.passwordResetTemplate = loadTemplate(PASSWORD_RESET_TEMPLATE);
+        this.verificationTemplate = loadTemplate(VERIFICATION_TEMPLATE);
     }
 
     @Override
     public Mono<Void> sendPasswordResetEmail(String email, String token, String resetLink) {
-        String html = template.replace(LINK_PLACEHOLDER, resetLink);
+        String html = passwordResetTemplate.replace(LINK_PLACEHOLDER, resetLink);
+        return send(email, PASSWORD_RESET_SUBJECT, html)
+                .doOnSuccess(_ -> log.info("Password reset email sent to {}", email));
+    }
 
+    @Override
+    public Mono<Void> sendVerificationEmail(String email, String token, String verifyLink) {
+        String html = verificationTemplate.replace(VERIFY_LINK_PLACEHOLDER, verifyLink);
+        return send(email, VERIFICATION_SUBJECT, html)
+                .doOnSuccess(_ -> log.info("Verification email sent to {}", email));
+    }
+
+    private Mono<Void> send(String to, String subject, String html) {
         return Mono.fromCallable(() -> {
             try {
                 CreateEmailOptions params = CreateEmailOptions.builder()
                         .from(fromAddress)
-                        .to(email)
-                        .subject(SUBJECT)
+                        .to(to)
+                        .subject(subject)
                         .html(html)
                         .build();
                 resend.emails().send(params);
-                log.info("Password reset email sent to {}", email);
                 return null;
             } catch (ResendException e) {
-                log.error("Failed to send password reset email to {}: {}", email, e.getMessage());
-                throw new RuntimeException("Failed to send password reset email", e);
+                log.error("Failed to send email to {} (subject={}): {}", to, subject, e.getMessage());
+                throw new RuntimeException("Failed to send email", e);
             }
         }).subscribeOn(Schedulers.boundedElastic()).then();
     }
 
-    private String loadTemplate() {
-        try (var input = new ClassPathResource(TEMPLATE_PATH).getInputStream()) {
+    private String loadTemplate(String path) {
+        try (var input = new ClassPathResource(path).getInputStream()) {
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IllegalStateException("Failed to load email template: " + TEMPLATE_PATH, e);
+            throw new IllegalStateException("Failed to load email template: " + path, e);
         }
     }
 }

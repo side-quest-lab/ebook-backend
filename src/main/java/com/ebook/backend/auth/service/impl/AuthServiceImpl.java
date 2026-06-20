@@ -275,7 +275,16 @@ public class AuthServiceImpl implements AuthService {
                         .createdAt(LocalDateTime.now())
                         .isNew(true)
                         .build();
-                return emailVerificationTokenRepository.save(verificationToken);
+                String verifyLink = authLinksWebUrl + "/verify-email?token=" + token;
+                return emailVerificationTokenRepository
+                    .save(verificationToken)
+                    .delayUntil(saved ->
+                        emailService.sendVerificationEmail(
+                            user.getEmail(),
+                            token,
+                            verifyLink
+                        )
+                    );
             })
             .thenReturn(
                 ApiResponse.success(
