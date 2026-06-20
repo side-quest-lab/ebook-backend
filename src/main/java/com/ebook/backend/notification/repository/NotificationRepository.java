@@ -1,6 +1,7 @@
 package com.ebook.backend.notification.repository;
 
 import com.ebook.backend.notification.entity.Notification;
+import org.springframework.data.r2dbc.repository.Modifying;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import reactor.core.publisher.Flux;
@@ -16,6 +17,7 @@ public interface NotificationRepository extends ReactiveCrudRepository<Notificat
 
     Mono<Long> countByUserIdAndIsReadFalse(String userId);
 
+    @Modifying
     @Query("UPDATE notifications SET is_read = true, updated_at = NOW() WHERE user_id = :userId AND is_read = false")
     Mono<Void> markAllAsReadByUserId(String userId);
 }
