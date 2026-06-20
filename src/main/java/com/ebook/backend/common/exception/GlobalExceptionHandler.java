@@ -93,7 +93,19 @@ public class GlobalExceptionHandler {
     public Mono<ResponseEntity<ApiResponse<Void>>> handleAccessDeniedException(
             AccessDeniedException ex,
             ServerWebExchange exchange) {
-        ApiResponse<Void> response = ApiResponse.error(ApiResponseCode.FORBIDDEN, "Access denied");
+        String message = ex.getMessage() != null ? ex.getMessage() : "Access denied";
+        ApiResponse<Void> response = ApiResponse.error(ApiResponseCode.FORBIDDEN, message);
+        return Mono.just(ResponseEntity.ok(response));
+    }
+
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleEmailNotVerified(
+            EmailNotVerifiedException ex,
+            ServerWebExchange exchange) {
+        ApiResponse<Void> response = ApiResponse.error(
+            ApiResponseCode.EMAIL_NOT_VERIFIED,
+            ex.getMessage()
+        );
         return Mono.just(ResponseEntity.ok(response));
     }
 

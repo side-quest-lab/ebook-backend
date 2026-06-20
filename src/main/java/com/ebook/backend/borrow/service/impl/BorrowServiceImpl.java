@@ -7,7 +7,9 @@ import com.ebook.backend.borrow.entity.MembershipLimit;
 import com.ebook.backend.borrow.repository.BookCopyRepository;
 import com.ebook.backend.borrow.repository.BorrowRepository;
 import com.ebook.backend.borrow.repository.MembershipLimitRepository;
+import com.ebook.backend.auth.service.KeycloakService;
 import com.ebook.backend.borrow.service.BorrowService;
+import com.ebook.backend.common.exception.EmailNotVerifiedException;
 import com.ebook.backend.common.exception.FieldValidationException;
 import com.ebook.backend.common.exception.NotFoundException;
 import com.ebook.backend.book.entity.Book;
@@ -35,6 +37,7 @@ public class BorrowServiceImpl implements BorrowService {
     private final MembershipLimitRepository membershipLimitRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final KeycloakService keycloakService;
 
     @Override
     public Mono<ApiResponse<BorrowLimitsResponse>> getBorrowLimits(String userId) {
@@ -75,32 +78,44 @@ public class BorrowServiceImpl implements BorrowService {
     public Mono<ApiResponse<BorrowResponse>> borrowBook(String userId, BorrowRequest request) {
         return userRepository.findById(userId)
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("User not found")))
-                .flatMap(user -> membershipLimitRepository.findById(user.getTier() != null ? user.getTier() : "FREE")
-                        .defaultIfEmpty(defaultLimits())
-                        .flatMap(limits -> enforceLimits(userId, request.getFormatType(), limits))
-                        .flatMap(_ -> bookRepository.findById(request.getBookId())
-                                .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")))
-                                .flatMap(book -> {
-                                    if (!"physical".equals(request.getFormatType())
-                                            && !hasFormat(book.getFormats(), request.getFormatType())) {
-                                        return Mono.error(new FieldValidationException(
-                                                "formatType", "no " + request.getFormatType() + " copies available"));
-                                    }
-                                    Mono<Borrow> borrowMono = "physical".equals(request.getFormatType())
-                                            ? borrowPhysicalBook(userId, book, request, user)
-                                            : borrowDigitalBook(userId, book, request, user);
-                                    return borrowMono.flatMap(borrow ->
-                                            notificationService
-                                                .createNotification(
-                                                    userId,
-                                                    "borrow_approved",
-                                                    "Book borrowed",
-                                                    "You borrowed: " + book.getTitle(),
-                                                    borrow.getId(),
-                                                    "borrow"
-                                                )
-                                                .thenReturn(borrow));
-                                })))
+                .flatMap(user -> keycloakService.isEmailVerifiedByEmail(user.getEmail())
+                        .flatMap(verified -> {
+                            if (!verified) {
+                                return Mono.error(new EmailNotVerifiedException(
+                                        "Email must be verified before borrowing"));
+                            }
+                            return doBorrowBook(userId, request, user);
+                        }));
+    }
+
+    private Mono<ApiResponse<BorrowResponse>> doBorrowBook(
+            String userId, BorrowRequest request, User user) {
+        return membershipLimitRepository.findById(user.getTier() != null ? user.getTier() : "FREE")
+                .defaultIfEmpty(defaultLimits())
+                .flatMap(limits -> enforceLimits(userId, request.getFormatType(), limits))
+                .flatMap(_ -> bookRepository.findById(request.getBookId())
+                        .switchIfEmpty(Mono.error(new IllegalArgumentException("Book not found")))
+                        .flatMap(book -> {
+                            if (!"physical".equals(request.getFormatType())
+                                    && !hasFormat(book.getFormats(), request.getFormatType())) {
+                                return Mono.error(new FieldValidationException(
+                                        "formatType", "no " + request.getFormatType() + " copies available"));
+                            }
+                            Mono<Borrow> borrowMono = "physical".equals(request.getFormatType())
+                                    ? borrowPhysicalBook(userId, book, request, user)
+                                    : borrowDigitalBook(userId, book, request, user);
+                            return borrowMono.flatMap(borrow ->
+                                    notificationService
+                                        .createNotification(
+                                            userId,
+                                            "borrow_approved",
+                                            "Book borrowed",
+                                            "You borrowed: " + book.getTitle(),
+                                            borrow.getId(),
+                                            "borrow"
+                                        )
+                                        .thenReturn(borrow));
+                        }))
                 .flatMap(this::toBorrowResponse)
                 .map(ApiResponse::success);
     }

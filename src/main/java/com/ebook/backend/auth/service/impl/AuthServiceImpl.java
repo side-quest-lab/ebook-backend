@@ -11,6 +11,7 @@ import com.ebook.backend.auth.service.EmailService;
 import com.ebook.backend.auth.service.KeycloakService;
 import com.ebook.backend.auth.util.JwtClaims;
 import com.ebook.backend.common.api_response.ApiResponse;
+import com.ebook.backend.common.exception.EmailNotVerifiedException;
 import com.ebook.backend.common.exception.UnauthorizedException;
 import com.ebook.backend.user.dto.UserResponse;
 import com.ebook.backend.user.entity.User;
@@ -32,6 +33,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final EmailService emailService;
+    private final JwtClaims jwtClaims;
 
     @Value("${app.auth-links.web-base-url}")
     private String authLinksWebUrl;
@@ -54,7 +56,7 @@ public class AuthServiceImpl implements AuthService {
             )
             .map(tuple -> {
                 TokenResponse tokens = tuple.getT1();
-                                boolean emailVerified = JwtClaims.isEmailVerified(
+                                boolean emailVerified = jwtClaims.isEmailVerified(
                     tokens.getAccessToken()
                 );
                 return AuthSession.builder()
@@ -101,7 +103,7 @@ public class AuthServiceImpl implements AuthService {
                                 )
                             )
                             .map(tokens -> {
-                boolean emailVerified = JwtClaims.isEmailVerified(
+                boolean emailVerified = jwtClaims.isEmailVerified(
                                     tokens.getAccessToken()
                                 );
                                 return AuthSession.builder()
@@ -134,32 +136,34 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public Mono<ApiResponse<Void>> changePassword(
         String userId,
-        boolean emailVerified,
         ChangePasswordRequest request
     ) {
-        if (!emailVerified) {
-            return Mono.error(new org.springframework.security.access.AccessDeniedException(
-                "Email must be verified before changing password"
-            ));
-        }
         return userRepository
             .findById(userId)
             .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))
             .flatMap(user ->
-                keycloakService
-                    .authenticate(
-                        new LoginRequest(user.getEmail(), request.getOldPassword())
-                    )
-                    .flatMap(tokens ->
-                        keycloakService.setPassword(
-                                user.getId(),
-                                request.getNewPassword()
+                keycloakService.isEmailVerifiedByEmail(user.getEmail())
+                    .flatMap(verified -> {
+                        if (!verified) {
+                            return Mono.error(new EmailNotVerifiedException(
+                                "Email must be verified before changing password"
+                            ));
+                        }
+                        return keycloakService
+                            .authenticate(
+                                new LoginRequest(user.getEmail(), request.getOldPassword())
                             )
-                            .thenReturn(ApiResponse.success(
-                                null,
-                                "Password changed successfully"
-                            ))
-                    )
+                            .flatMap(tokens ->
+                                keycloakService.setPassword(
+                                        user.getId(),
+                                        request.getNewPassword()
+                                    )
+                                    .thenReturn(ApiResponse.success(
+                                        null,
+                                        "Password changed successfully"
+                                    ))
+                            );
+                    })
             );
     }
 

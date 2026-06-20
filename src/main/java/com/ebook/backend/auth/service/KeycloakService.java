@@ -15,6 +15,8 @@ public interface KeycloakService {
 
     Mono<Void> markEmailVerifiedByEmail(String email);
 
+    Mono<Boolean> isEmailVerifiedByEmail(String email);
+
     Mono<TokenResponse> refreshToken(String refreshToken);
 
     Mono<Void> logout(String refreshToken);

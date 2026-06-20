@@ -138,6 +138,17 @@ public class KeycloakServiceImpl implements KeycloakService {
     }
 
     @Override
+    public Mono<Boolean> isEmailVerifiedByEmail(String email) {
+        return Mono.fromCallable(() -> {
+            var users = keycloak.realm(realm).users().searchByEmail(email, true);
+            if (users.isEmpty()) {
+                return false;
+            }
+            return Boolean.TRUE.equals(users.get(0).isEmailVerified());
+        }).subscribeOn(Schedulers.boundedElastic());
+    }
+
+    @Override
     public Mono<TokenResponse> refreshToken(String refreshToken) {
         return webClient.post()
                 .uri("/token")

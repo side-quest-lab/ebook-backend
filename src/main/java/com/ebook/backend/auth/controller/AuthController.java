@@ -51,8 +51,7 @@ public class AuthController {
     public Mono<ApiResponse<Void>> changePassword(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody ChangePasswordRequest request) {
-        boolean emailVerified = Boolean.TRUE.equals(jwt.getClaim("email_verified"));
-        return authService.changePassword(jwt.getSubject(), emailVerified, request);
+        return authService.changePassword(jwt.getSubject(), request);
     }
 
     @PostMapping("/logout")
