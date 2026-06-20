@@ -41,7 +41,8 @@ public class AuthController {
     @GetMapping("/me")
     @SecurityRequirement(name="bearerAuth")
     public Mono<ApiResponse<UserResponse>> me(@AuthenticationPrincipal Jwt jwt) {
-        return authService.me(jwt.getSubject())
+        boolean emailVerified = Boolean.TRUE.equals(jwt.getClaim("email_verified"));
+        return authService.me(jwt.getSubject(), emailVerified)
                 .map(res -> ApiResponse.success(res, "Current user fetched"));
     }
 
@@ -50,7 +51,8 @@ public class AuthController {
     public Mono<ApiResponse<Void>> changePassword(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody ChangePasswordRequest request) {
-        return authService.changePassword(jwt.getSubject(), request);
+        boolean emailVerified = Boolean.TRUE.equals(jwt.getClaim("email_verified"));
+        return authService.changePassword(jwt.getSubject(), emailVerified, request);
     }
 
     @PostMapping("/logout")

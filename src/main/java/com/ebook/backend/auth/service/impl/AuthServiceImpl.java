@@ -9,6 +9,7 @@ import com.ebook.backend.auth.repository.PasswordResetTokenRepository;
 import com.ebook.backend.auth.service.AuthService;
 import com.ebook.backend.auth.service.EmailService;
 import com.ebook.backend.auth.service.KeycloakService;
+import com.ebook.backend.auth.util.JwtClaims;
 import com.ebook.backend.common.api_response.ApiResponse;
 import com.ebook.backend.common.exception.UnauthorizedException;
 import com.ebook.backend.user.dto.UserResponse;
@@ -51,12 +52,16 @@ public class AuthServiceImpl implements AuthService {
                         )
                     )
             )
-            .map(tuple ->
-                AuthSession.builder()
-                    .tokens(tuple.getT1())
-                    .user(toUserResponse(tuple.getT2()))
-                    .build()
-            );
+            .map(tuple -> {
+                TokenResponse tokens = tuple.getT1();
+                                boolean emailVerified = JwtClaims.isEmailVerified(
+                    tokens.getAccessToken()
+                );
+                return AuthSession.builder()
+                    .tokens(tokens)
+                    .user(toUserResponse(tuple.getT2(), emailVerified))
+                    .build();
+            });
     }
 
     @Override
@@ -95,22 +100,25 @@ public class AuthServiceImpl implements AuthService {
                                     request.getPassword()
                                 )
                             )
-                            .map(tokens ->
-                                AuthSession.builder()
+                            .map(tokens -> {
+                boolean emailVerified = JwtClaims.isEmailVerified(
+                                    tokens.getAccessToken()
+                                );
+                                return AuthSession.builder()
                                     .tokens(tokens)
-                                    .user(toUserResponse(saved))
-                                    .build()
-                            )
+                                    .user(toUserResponse(saved, emailVerified))
+                                    .build();
+                            })
                     );
             });
     }
 
     @Override
-    public Mono<UserResponse> me(String userId) {
+    public Mono<UserResponse> me(String userId, boolean emailVerified) {
         return userRepository
             .findById(userId)
             .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))
-            .map(this::toUserResponse);
+            .map(user -> toUserResponse(user, emailVerified));
     }
 
     @Override
@@ -126,8 +134,14 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public Mono<ApiResponse<Void>> changePassword(
         String userId,
+        boolean emailVerified,
         ChangePasswordRequest request
     ) {
+        if (!emailVerified) {
+            return Mono.error(new org.springframework.security.access.AccessDeniedException(
+                "Email must be verified before changing password"
+            ));
+        }
         return userRepository
             .findById(userId)
             .switchIfEmpty(Mono.error(new UserNotFoundException(userId)))
@@ -295,7 +309,7 @@ public class AuthServiceImpl implements AuthService {
             );
     }
 
-    private UserResponse toUserResponse(User user) {
+    private UserResponse toUserResponse(User user, boolean emailVerified) {
         return UserResponse.builder()
             .id(user.getId())
             .firstName(user.getFirstName())
@@ -303,6 +317,7 @@ public class AuthServiceImpl implements AuthService {
             .email(user.getEmail())
             .avatarUrl(user.getAvatarUrl())
             .tier(parseTier(user.getTier()))
+            .emailVerified(emailVerified)
             .build();
     }
 

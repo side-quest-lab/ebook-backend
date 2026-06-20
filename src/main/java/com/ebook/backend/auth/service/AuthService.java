@@ -11,7 +11,7 @@ public interface AuthService {
 
     Mono<AuthSession> register(RegisterRequest request);
 
-    Mono<UserResponse> me(String userId);
+    Mono<UserResponse> me(String userId, boolean emailVerified);
 
     Mono<TokenResponse> refreshToken(RefreshTokenRequest request);
 
@@ -21,7 +21,7 @@ public interface AuthService {
 
     Mono<ApiResponse<Void>> resetPassword(ResetPasswordRequest request);
 
-    Mono<ApiResponse<Void>> changePassword(String userId, ChangePasswordRequest request);
+    Mono<ApiResponse<Void>> changePassword(String userId, boolean emailVerified, ChangePasswordRequest request);
 
     Mono<ApiResponse<Void>> verifyEmail(VerifyEmailRequest request);
 
