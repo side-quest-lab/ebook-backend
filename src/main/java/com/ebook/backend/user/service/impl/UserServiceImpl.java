@@ -16,6 +16,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -81,21 +83,36 @@ public class UserServiceImpl implements UserService {
         int limit
     ) {
         Flux<UserLibrary> libraryFlux;
+        Mono<Long> countMono;
         if (shelfType != null && !shelfType.isBlank()) {
             libraryFlux = userLibraryRepository.findByUserIdAndShelfType(
                 userId,
                 shelfType
             );
+            countMono = libraryFlux.count();
         } else {
             libraryFlux = userLibraryRepository.findByUserId(userId);
+            countMono = libraryFlux.count();
         }
 
-        return libraryFlux
+        Mono<List<UserLibrary>> pageMono = libraryFlux
             .skip(offset)
             .take(limit)
-            .flatMap(this::toLibraryItemResponse)
-            .collectList()
-            .zipWith(libraryFlux.count())
+            .collectList();
+
+        return pageMono
+            .flatMap(page -> {
+                List<String> bookIds = page.stream()
+                    .map(UserLibrary::getBookId)
+                    .collect(Collectors.toList());
+                return bookRepository.findAllById(bookIds)
+                    .collectMap(Book::getId, Function.identity())
+                    .map(bookMap -> page.stream()
+                        .map(item -> toLibraryItemResponse(item, bookMap.get(item.getBookId())))
+                        .filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toList()));
+            })
+            .zipWith(countMono)
             .map(tuple ->
                 ApiResponse.withMeta(
                     tuple.getT1(),
@@ -140,7 +157,7 @@ public class UserServiceImpl implements UserService {
                     .build();
                 return userLibraryRepository
                     .save(libraryItem)
-                    .flatMap(saved -> toLibraryItemResponse(saved));
+                    .map(saved -> toLibraryItemResponse(saved, book));
             })
             .map(ApiResponse::success);
     }
@@ -201,7 +218,7 @@ public class UserServiceImpl implements UserService {
                             .build();
                         return userLibraryRepository.save(item);
                     }))
-                    .flatMap(this::toLibraryItemResponse)
+                    .map(saved -> toLibraryItemResponse(saved, book))
                     .collectList()
                     .map(ApiResponse::success)
             );
@@ -213,10 +230,22 @@ public class UserServiceImpl implements UserService {
         int offset,
         int limit
     ) {
-        return readingProgressRepository
+        Mono<List<ReadingProgress>> pageMono = readingProgressRepository
             .findByUserIdPaginated(userId, limit, offset)
-            .flatMap(this::toContinueReadingResponse)
-            .collectList()
+            .collectList();
+
+        return pageMono
+            .flatMap(page -> {
+                List<String> bookIds = page.stream()
+                    .map(ReadingProgress::getBookId)
+                    .collect(Collectors.toList());
+                return bookRepository.findAllById(bookIds)
+                    .collectMap(Book::getId, Function.identity())
+                    .map(bookMap -> page.stream()
+                        .map(progress -> toContinueReadingResponse(progress, bookMap.get(progress.getBookId())))
+                        .filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toList()));
+            })
             .zipWith(readingProgressRepository.countByUserId(userId))
             .map(tuple ->
                 ApiResponse.withMeta(
@@ -325,41 +354,37 @@ public class UserServiceImpl implements UserService {
             .build();
     }
 
-    private Mono<UserLibraryItemResponse> toLibraryItemResponse(
-        UserLibrary item
+    private UserLibraryItemResponse toLibraryItemResponse(
+        UserLibrary item,
+        Book book
     ) {
-        return bookRepository
-            .findById(item.getBookId())
-            .map(book ->
-                UserLibraryItemResponse.builder()
-                    .id(item.getId())
-                    .bookId(book.getId())
-                    .title(book.getTitle())
-                    .author(book.getAuthor())
-                    .coverUrl(book.getCoverUrl())
-                    .shelfType(item.getShelfType())
-                    .addedAt(item.getCreatedAt())
-                    .build()
-            );
+        if (book == null) return null;
+        return UserLibraryItemResponse.builder()
+            .id(item.getId())
+            .bookId(book.getId())
+            .title(book.getTitle())
+            .author(book.getAuthor())
+            .coverUrl(book.getCoverUrl())
+            .shelfType(item.getShelfType())
+            .addedAt(item.getCreatedAt())
+            .build();
     }
 
-    private Mono<ContinueReadingResponse> toContinueReadingResponse(
-        ReadingProgress progress
+    private ContinueReadingResponse toContinueReadingResponse(
+        ReadingProgress progress,
+        Book book
     ) {
-        return bookRepository
-            .findById(progress.getBookId())
-            .map(book ->
-                ContinueReadingResponse.builder()
-                    .progressId(progress.getId())
-                    .bookId(book.getId())
-                    .title(book.getTitle())
-                    .author(book.getAuthor())
-                    .coverUrl(book.getCoverUrl())
-                    .progressPercent(progress.getProgressPercent())
-                    .currentPage(progress.getCurrentPage())
-                    .currentChapter(progress.getCurrentChapter())
-                    .lastReadAt(progress.getLastReadAt())
-                    .build()
-            );
+        if (book == null) return null;
+        return ContinueReadingResponse.builder()
+            .progressId(progress.getId())
+            .bookId(book.getId())
+            .title(book.getTitle())
+            .author(book.getAuthor())
+            .coverUrl(book.getCoverUrl())
+            .progressPercent(progress.getProgressPercent())
+            .currentPage(progress.getCurrentPage())
+            .currentChapter(progress.getCurrentChapter())
+            .lastReadAt(progress.getLastReadAt())
+            .build();
     }
 }
