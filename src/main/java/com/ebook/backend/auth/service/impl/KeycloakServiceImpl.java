@@ -81,7 +81,7 @@ public class KeycloakServiceImpl implements KeycloakService {
             user.setUsername(email);
             user.setFirstName(firstName);
             user.setLastName(lastName);
-            user.setEmailVerified(true);
+            user.setEmailVerified(false);
 
             Response response = usersResource.create(user);
 
