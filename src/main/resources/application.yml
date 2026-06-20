@@ -49,9 +49,9 @@ keycloak:
       enabled: ${KEYCLOAK_SOCIAL_APPLE_ENABLED}
 
 app:
-  password-reset:
-    web-base-url: ${PASSWORD_RESET_WEB_URL}
-    mobile-scheme: ${PASSWORD_RESET_MOBILE_SCHEME}
+  auth-links:
+    web-base-url: ${AUTH_LINKS_WEB_URL}
+    mobile-scheme: ${AUTH_LINKS_MOBILE_SCHEME}
   email:
     from: ${EMAIL_FROM}
     resend-api-key: ${RESEND_API_KEY}

@@ -32,11 +32,11 @@ public class AuthServiceImpl implements AuthService {
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final EmailService emailService;
 
-    @Value("${app.password-reset.web-base-url}")
-    private String passwordResetWebUrl;
+    @Value("${app.auth-links.web-base-url}")
+    private String authLinksWebUrl;
 
-    @Value("${app.password-reset.mobile-scheme}")
-    private String passwordResetMobileScheme;
+    @Value("${app.auth-links.mobile-scheme}")
+    private String authLinksMobileScheme;
 
     @Override
     public Mono<AuthSession> login(LoginRequest request) {
@@ -187,9 +187,9 @@ public class AuthServiceImpl implements AuthService {
 
     private String buildResetLink(String platform, String token) {
         if ("mobile".equalsIgnoreCase(platform)) {
-            return passwordResetMobileScheme + "reset-password?token=" + token;
+            return authLinksMobileScheme + "reset-password?token=" + token;
         }
-        return passwordResetWebUrl + "/reset-password?token=" + token;
+        return authLinksWebUrl + "/reset-password?token=" + token;
     }
 
     @Override
