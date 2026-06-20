@@ -244,7 +244,13 @@ public class AuthServiceImpl implements AuthService {
                     );
                 }
                 token.setUsedAt(LocalDateTime.now());
-                return emailVerificationTokenRepository.save(token);
+                return emailVerificationTokenRepository
+                    .save(token)
+                    .then(
+                        keycloakService.markEmailVerifiedByEmail(
+                            token.getEmail()
+                        )
+                    );
             })
             .thenReturn(ApiResponse.success(null, "Email verified successfully"));
     }

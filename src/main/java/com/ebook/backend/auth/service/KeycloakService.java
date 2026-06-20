@@ -13,6 +13,8 @@ public interface KeycloakService {
 
     Mono<Void> resetPasswordByEmail(String email, String newPassword);
 
+    Mono<Void> markEmailVerifiedByEmail(String email);
+
     Mono<TokenResponse> refreshToken(String refreshToken);
 
     Mono<Void> logout(String refreshToken);
