@@ -23,8 +23,8 @@ services:
     build:
       context: ./keycloak
       dockerfile: Dockerfile
-      secrets:
-        - kc_env
+      args:
+        - KEYCLOAK_CREDENTIALS_SECRET=${KEYCLOAK_CREDENTIALS_SECRET}
     container_name: ebook-keycloak
     depends_on:
       postgres:
@@ -93,10 +93,6 @@ services:
       timeout: 10s
       retries: 5
       start_period: 60s
-
-secrets:
-  kc_env:
-    file: .env
 
 volumes:
   postgres_data:
