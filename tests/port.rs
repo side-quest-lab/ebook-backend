@@ -43,7 +43,7 @@ async fn catalog_fixtures(app: &Application) {
 }
 
 #[laravel::test]
-async fn catalog_supports_filtered_search_and_reviews(app: Application) {
+async fn catalog_and_user_library_work_together(app: Application) {
     catalog_fixtures(&app).await;
     let result = app
         .get("/api/books/search?q=ada&category=science&format=audio&limit=1")
@@ -72,6 +72,7 @@ async fn catalog_supports_filtered_search_and_reviews(app: Application) {
     );
 
     let auth = register(&app, "reader@example.test").await;
+    let other = register(&app, "other@example.test").await;
     let response = app
         .post("/api/books/first/reviews")
         .header("Authorization", &auth)
@@ -83,6 +84,51 @@ async fn catalog_supports_filtered_search_and_reviews(app: Application) {
         success(app.get("/api/books/first/reviews").await.json())[0]["content"],
         "Good read"
     );
+
+    let shelves = app
+        .put("/api/users/library/first")
+        .header("Authorization", &auth)
+        .json(json!({"shelf_types": ["favorites", "saved", "saved"]}))
+        .await
+        .json();
+    assert_eq!(success(shelves).as_array().unwrap().len(), 2);
+    assert_eq!(
+        success(
+            app.get("/api/users/library?shelf_type=saved")
+                .header("Authorization", &auth)
+                .await
+                .json()
+        )[0]["book_id"],
+        "first"
+    );
+    assert_eq!(
+        success(
+            app.get("/api/users/library")
+                .header("Authorization", &other)
+                .await
+                .json()
+        ),
+        json!([])
+    );
+    success(
+        app.delete("/api/users/library/first?shelf_type=saved")
+            .header("Authorization", &auth)
+            .await
+            .json(),
+    );
+    let device = success(
+        app.post("/api/users/devices")
+            .header("Authorization", &auth)
+            .json(json!({"platform":"android", "token":"push-token", "app_version":"1.0"}))
+            .await
+            .json(),
+    );
+    let device_path = format!("/api/users/devices/{}", device["id"].as_str().unwrap());
+    assert_eq!(
+        app.delete(&device_path).header("Authorization", &other).await.json()["status"]["code"],
+        "NOT_FOUND"
+    );
+    success(app.delete(&device_path).header("Authorization", &auth).await.json());
 }
 
 #[laravel::test]
