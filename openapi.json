@@ -1687,6 +1687,266 @@
         }
       }
     },
+    "/api/books/{id}/pdf": {
+      "get": {
+        "operationId": "getBookPdf",
+        "summary": "Sign a private PDF download",
+        "tags": ["Media"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Download"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{id}/chapters": {
+      "get": {
+        "operationId": "getAudiobookChapters",
+        "summary": "List audiobook chapters",
+        "tags": ["Media"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/Chapter"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{id}/audio/{chapter_id}": {
+      "get": {
+        "operationId": "getBookAudio",
+        "summary": "Sign a private chapter download",
+        "tags": ["Media"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "chapter_id",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Download"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/books/{id}/cover": {
+      "post": {
+        "operationId": "signCoverUpload",
+        "summary": "Sign an administrator cover upload",
+        "tags": ["Media"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "content_type",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Upload"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {"status": {"$ref": "#/components/schemas/ApiStatus"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/books/{id}/pdf": {
+      "post": {
+        "operationId": "signPdfUpload",
+        "summary": "Sign an administrator pdf upload",
+        "tags": ["Media"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "content_type",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Upload"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {"status": {"$ref": "#/components/schemas/ApiStatus"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/books/{id}/audio": {
+      "post": {
+        "operationId": "signAudioUpload",
+        "summary": "Sign an administrator audio upload",
+        "tags": ["Media"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "content_type",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "chapter_id",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Upload"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {"status": {"$ref": "#/components/schemas/ApiStatus"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notifications": {
       "get": {
         "operationId": "listNotifications",
@@ -2337,6 +2597,35 @@
         "properties": {"type": {"type": "string"}, "enabled": {"type": "boolean"}},
         "required": ["type", "enabled"]
       },
+      "Chapter": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "duration_seconds": {"type": "integer"},
+          "audio_key": {"type": "string"}
+        },
+        "required": ["id", "title", "duration_seconds"]
+      },
+      "Download": {
+        "type": "object",
+        "properties": {
+          "url": {"type": "string", "format": "uri"},
+          "expires_in_seconds": {"type": "integer"}
+        },
+        "required": ["url", "expires_in_seconds"]
+      },
+      "Upload": {
+        "type": "object",
+        "properties": {
+          "url": {"type": "string", "format": "uri"},
+          "method": {"type": "string"},
+          "key": {"type": "string"},
+          "expires_in_seconds": {"type": "integer"},
+          "headers": {"type": "object", "additionalProperties": {"type": "string"}}
+        },
+        "required": ["url", "method", "headers", "key", "expires_in_seconds"]
+      },
       "BookDetails": {
         "type": "object",
         "properties": {
@@ -2373,6 +2662,7 @@
     {"name": "Catalog"},
     {"name": "Readers"},
     {"name": "Borrowing"},
+    {"name": "Media"},
     {"name": "Notifications"}
   ]
 }

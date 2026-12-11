@@ -416,3 +416,52 @@ async fn account_actions_are_expiring_single_use_and_revoke_sessions(app: Applic
             .json(),
     );
 }
+
+#[laravel::test]
+async fn r2_signing_requires_an_admin_for_uploads(app: Application) {
+    catalog_fixtures(&app).await;
+    let auth = register(&app, "media@example.test").await;
+    let route = "/api/admin/books/first/audio?chapter_id=2";
+    let forbidden = app.post(route).header("Authorization", &auth).await;
+    forbidden.assert_status(403);
+    assert_eq!(forbidden.json()["status"]["code"], "FORBIDDEN");
+    let chapters = success(
+        app.get("/api/books/first/chapters")
+            .header("Authorization", &auth)
+            .await
+            .json(),
+    );
+    assert_eq!(chapters.as_array().unwrap().len(), 2);
+    assert_eq!(
+        app.get("/api/books/first/audio/3")
+            .header("Authorization", &auth)
+            .await
+            .json()["status"]["code"],
+        "NOT_FOUND"
+    );
+    let download = success(
+        app.get("/api/books/first/pdf")
+            .header("Authorization", &auth)
+            .await
+            .json(),
+    );
+    let url = download["url"].as_str().unwrap();
+    assert!(
+        url.contains("/ebook-test/pdfs/first/book.pdf") && url.contains("X-Amz-Signature="),
+        "{url}"
+    );
+    app.scope(async || {
+        db::default_connection()
+            .unwrap()
+            .query("UPDATE users SET role = 'ADMIN'")
+            .statement()
+            .await
+            .unwrap();
+    })
+    .await;
+    let upload = success(app.post(route).header("Authorization", &auth).await.json());
+    assert_eq!(upload["method"], "PUT");
+    assert_eq!(upload["headers"]["content-type"], "audio/mpeg");
+    assert_eq!(upload["key"], "audio/first/2.mp3");
+    assert!(upload["url"].as_str().unwrap().contains("X-Amz-Signature="));
+}

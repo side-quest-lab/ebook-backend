@@ -2,6 +2,7 @@ mod auth;
 mod borrows;
 mod catalog;
 pub(crate) mod envelope;
+mod media;
 mod notifications;
 mod users;
 
@@ -17,6 +18,7 @@ pub fn routes(route: &mut Router) {
     catalog::routes(route);
     users::routes(route);
     borrows::routes(route);
+    media::routes(route);
     notifications::routes(route);
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
     route.get("/openapi.json", async || {
