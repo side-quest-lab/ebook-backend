@@ -184,8 +184,11 @@ async fn register(Valid(input): Valid<Registration>) -> laravel::Result<ApiRespo
 }
 
 async fn login(Valid(input): Valid<Login>) -> laravel::Result<ApiResponse> {
-    let email = input.email.to_ascii_lowercase();
-    let user = User::first_where(User::email.eq(email)).await?;
+    let user = db::default_connection()?
+        .query("SELECT * FROM users WHERE lower(email) = lower($1)")
+        .bind(input.email)
+        .select_one_as::<User>()
+        .await?;
     let Some(user) = user else {
         hash::make(&input.password).await?;
         return Ok(ApiResponse::error("UNAUTHORIZED", "Invalid email or password"));

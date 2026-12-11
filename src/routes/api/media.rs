@@ -71,7 +71,7 @@ async fn upload(user: User, id: String, kind: &str, input: Upload) -> laravel::R
             let prefix = book
                 .try_get::<Option<String>>("audio_key")?
                 .unwrap_or_else(|| format!("audio/{id}"));
-            (format!("{prefix}/{chapter}.mp3"), "audio/mpeg")
+            (chapter_key(&prefix, chapter), "audio/mpeg")
         }
     };
     if input.content_type.as_deref().is_some_and(|value| value != content_type) {
@@ -136,6 +136,10 @@ fn chapter_count(duration_minutes: Option<i32>) -> i32 {
     (duration_minutes.unwrap_or_default() / 15).clamp(1, 1_000)
 }
 
+fn chapter_key(prefix: &str, chapter: i32) -> String {
+    format!("{}/{chapter}.mp3", prefix.trim_end_matches('/'))
+}
+
 async fn chapters(Params(id): Params<String>) -> laravel::Result<ApiResponse> {
     let Some((prefix, count)) = audio_book(&id).await? else {
         return Ok(ApiResponse::error("NOT_FOUND", "Audiobook not available for this book"));
@@ -144,7 +148,7 @@ async fn chapters(Params(id): Params<String>) -> laravel::Result<ApiResponse> {
         .map(|chapter| {
             json!({
                 "id": chapter.to_string(), "title": format!("Chapter {chapter}"),
-                "duration_seconds": 900, "audio_key": format!("{prefix}/{chapter}.mp3")
+                "duration_seconds": 900, "audio_key": chapter_key(&prefix, chapter)
             })
         })
         .collect::<Vec<_>>();
@@ -158,7 +162,7 @@ async fn audio(Params((id, chapter)): Params<(String, i32)>) -> laravel::Result<
     if !(1..=count).contains(&chapter) {
         return Ok(ApiResponse::error("NOT_FOUND", "Chapter not found"));
     }
-    download(&format!("{prefix}/{chapter}.mp3")).await
+    download(&chapter_key(&prefix, chapter)).await
 }
 
 async fn download(key: &str) -> laravel::Result<ApiResponse> {

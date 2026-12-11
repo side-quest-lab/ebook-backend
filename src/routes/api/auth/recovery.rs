@@ -83,6 +83,14 @@ impl Action {
             Self::Verify => "verify-email",
         }
     }
+
+    fn link(self, base: &str, mobile: bool, token: &str) -> String {
+        if mobile {
+            format!("{base}{}?token={token}", self.path())
+        } else {
+            format!("{}/{}?token={token}", base.trim_end_matches('/'), self.path())
+        }
+    }
 }
 
 struct ActionEmail {
@@ -139,7 +147,7 @@ async fn issue(email: String, action: Action, mobile: bool) -> laravel::Result<A
         .query(
             "INSERT INTO account_action_tokens (user_id, purpose, token_hash, expires_at)
              SELECT id, $1, $2, now() + make_interval(hours => $3) FROM users
-             WHERE lower(email) = $4 AND ($1 <> 'verify-email' OR email_verified_at IS NULL)
+             WHERE lower(email) = lower($4) AND ($1 <> 'verify-email' OR email_verified_at IS NULL)
              ON CONFLICT (user_id, purpose) DO UPDATE SET
              token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at",
         )
@@ -150,11 +158,7 @@ async fn issue(email: String, action: Action, mobile: bool) -> laravel::Result<A
         .statement()
         .await?;
     if inserted.rows_affected() > 0 {
-        let link = if mobile {
-            format!("{base}{}?token={token}", action.path())
-        } else {
-            format!("{}/{}?token={token}", base.trim_end_matches('/'), action.path())
-        };
+        let link = action.link(base, mobile, &token);
         if mail::to(email).send(ActionEmail { action, link }).await.is_err() {
             tracing::warn!(action = action.path(), "Account action email could not be delivered");
         }
@@ -271,5 +275,22 @@ fn action_result(updated: u64) -> ApiResponse {
         ApiResponse::error("UNAUTHORIZED", "Invalid or expired token")
     } else {
         ApiResponse::success(Value::Null)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Action;
+
+    #[test]
+    fn account_links_use_the_configured_client_and_route() {
+        assert_eq!(
+            Action::Reset.link("elibrary://", true, "token"),
+            "elibrary://reset-password?token=token"
+        );
+        assert_eq!(
+            Action::Verify.link("https://example.test/account/", false, "token"),
+            "https://example.test/account/verify-email?token=token"
+        );
     }
 }

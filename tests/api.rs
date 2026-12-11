@@ -88,6 +88,15 @@ async fn bearer_session_rotates_and_can_be_revoked(app: Application) {
         .header("Authorization", format!("Bearer {new_access}"))
         .await;
     assert_eq!(revoked.json()["status"]["code"], "UNAUTHORIZED");
+    app.scope(async || {
+        laravel::db::default_connection()
+            .unwrap()
+            .query("UPDATE users SET email = 'Ada@Example.TEST' WHERE email = 'ada@example.test'")
+            .statement()
+            .await
+            .unwrap();
+    })
+    .await;
     let login = app
         .post("/api/auth/login")
         .json(json!({ "email": "ADA@example.test", "password": "long-password" }))

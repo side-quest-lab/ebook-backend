@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::auth::BearerSessions;
-use super::catalog::{list_json, one_json, page_response};
+use super::catalog::{list_json, one_json, page_response, query_text};
 use super::envelope::ApiResponse;
 use crate::models::User;
 
@@ -32,7 +32,7 @@ pub(super) fn routes(route: &mut Router) {
 const PROFILE: &str =
     "WITH active_days AS (
         SELECT date, date - (row_number() OVER (ORDER BY date))::integer AS streak
-        FROM reading_stats WHERE user_id = $1
+        FROM reading_stats WHERE user_id = $1 AND date <= CURRENT_DATE
         AND (pages_read > 0 OR reading_time_minutes > 0 OR books_completed > 0)
      ), streaks AS (SELECT count(*) AS length, max(date) AS last_day FROM active_days GROUP BY streak)
      SELECT jsonb_build_object(
@@ -120,7 +120,7 @@ async fn library(
                 COALESCE((SELECT jsonb_agg(to_jsonb(page) - 'user_id') FROM page), '[]'::jsonb) AS data",
         )
         .bind(user.id as i64)
-        .bind(filter.shelf_type)
+        .bind(query_text(filter.shelf_type.as_deref()))
         .bind(limit)
         .bind(offset)
         .select_one()
@@ -253,7 +253,7 @@ async fn remove_shelf(
         )
         .bind(user.id as i64)
         .bind(book_id)
-        .bind(filter.shelf_type)
+        .bind(query_text(filter.shelf_type.as_deref()))
         .statement()
         .await?;
         Ok(ApiResponse::success(Value::Null))

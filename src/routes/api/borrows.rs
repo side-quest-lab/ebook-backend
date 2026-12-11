@@ -5,7 +5,7 @@ use laravel::validation::Validate;
 use serde::Deserialize;
 
 use super::auth::BearerSessions;
-use super::catalog::{list_json, one_json, page_response};
+use super::catalog::{list_json, one_json, page_response, query_text};
 use super::envelope::ApiResponse;
 use super::notifications;
 use super::users::lock_user;
@@ -79,7 +79,7 @@ async fn history(
               page AS (SELECT * FROM filtered ORDER BY borrowed_at DESC, id LIMIT $3 OFFSET $4)
          SELECT (SELECT count(*) FROM filtered) AS total,
                 COALESCE((SELECT jsonb_agg(to_jsonb(page) - 'user_id') FROM page), '[]'::jsonb) AS data",
-    ).bind(user.id as i64).bind(input.status).bind(limit).bind(offset).select_one().await?
+    ).bind(user.id as i64).bind(query_text(input.status.as_deref())).bind(limit).bind(offset).select_one().await?
         .expect("aggregate query always returns a row");
     page_response(row, limit, offset)
 }

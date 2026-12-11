@@ -73,7 +73,7 @@ impl Page {
 }
 
 async fn search(Query(filters): Query<Filters>) -> laravel::Result<ApiResponse> {
-    if filters.q.is_none() {
+    if query_text(filters.q.as_deref()).is_none() {
         return Ok(ApiResponse::error("INVALID_REQUEST", "Search query is required"));
     }
     list(filters, "search", None).await
@@ -121,10 +121,10 @@ async fn list(filters: Filters, mode: &str, similar: Option<String>) -> laravel:
              SELECT (SELECT count(*) FROM filtered) AS total,
                     COALESCE((SELECT jsonb_agg(item) FROM page), '[]'::jsonb) AS data",
         )
-        .bind(filters.category)
-        .bind(filters.format.map(|format| format.to_ascii_lowercase()))
-        .bind(filters.status)
-        .bind(filters.q)
+        .bind(query_text(filters.category.as_deref()))
+        .bind(query_text(filters.format.as_deref()).map(str::to_ascii_lowercase))
+        .bind(query_text(filters.status.as_deref()))
+        .bind(query_text(filters.q.as_deref()))
         .bind(mode)
         .bind(similar)
         .bind(filters.sort)
@@ -135,6 +135,10 @@ async fn list(filters: Filters, mode: &str, similar: Option<String>) -> laravel:
         .await?
         .expect("aggregate query always returns a row");
     page_response(row, limit, offset)
+}
+
+pub(super) fn query_text(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|value| !value.is_empty())
 }
 
 pub(super) fn page_response(row: db::Row, limit: i64, offset: i64) -> laravel::Result<ApiResponse> {
@@ -161,7 +165,7 @@ pub(super) async fn one_json(query: db::Query<'_>, missing: &str) -> laravel::Re
 }
 
 async fn suggestions(Query(search): Query<Search>) -> laravel::Result<ApiResponse> {
-    let Some(q) = search.q else {
+    let Some(q) = query_text(search.q.as_deref()) else {
         return Ok(ApiResponse::success(json!([])));
     };
     list_json(
