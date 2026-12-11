@@ -1,103 +1,21 @@
+name: ebook-backend-rust
+
 services:
   postgres:
-    image: postgres:17-alpine
-    container_name: ebook-db
-    env_file:
-      - .env
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_DB: ebook
+      POSTGRES_USER: ebook
+      POSTGRES_PASSWORD: ebook
+    ports:
+      - "127.0.0.1:15432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - postgres19_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
-      interval: 10s
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ebook", "-d", "ebook"]
+      interval: 2s
       timeout: 5s
-      retries: 5
-      start_period: 5s
-    ports:
-      - "5432:5432"
-    networks:
-      - ebook-network
-    restart: unless-stopped
-
-  keycloak:
-    build:
-      context: ./keycloak
-      dockerfile: Dockerfile
-      args:
-        - KEYCLOAK_CREDENTIALS_SECRET=${KEYCLOAK_CREDENTIALS_SECRET}
-    container_name: ebook-keycloak
-    depends_on:
-      postgres:
-        condition: service_healthy
-    env_file:
-      - .env
-    ports:
-      - "${KC_HOSTNAME_PORT}:${KC_HOSTNAME_PORT}"
-    networks:
-      - ebook-network
-    restart: unless-stopped
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && timeout 5 cat <&3 | grep -q '200 OK'",
-        ]
-      interval: 15s
-      timeout: 10s
       retries: 10
-      start_period: 60s
-
-  minio:
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
-    container_name: ebook-minio
-    env_file:
-      - .env
-    command: server /data --console-address ":9001"
-    volumes:
-      - minio_data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    networks:
-      - ebook-network
-    restart: unless-stopped
-
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: ebook-api
-    depends_on:
-      postgres:
-        condition: service_healthy
-      keycloak:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
-    env_file:
-      - .env
-    ports:
-      - "${SERVER_PORT}:${SERVER_PORT}"
-    networks:
-      - ebook-network
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:$${SERVER_PORT}/api/ping >/dev/null 2>&1"]
-      interval: 20s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
 
 volumes:
-  postgres_data:
-  minio_data:
-
-networks:
-  ebook-network:
-    driver: bridge
+  postgres19_data:

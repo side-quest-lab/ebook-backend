@@ -4,14 +4,14 @@ Port the E-Library mobile app backend from Spring Boot (Java 25 + Keycloak) to *
 
 ## Workspace & Environment
 
-- **Target worktree:** `/home/sethyrung/Projects/personal/worktrees/ebook-backend` (branch `laravel-rust-port`, currently checked out from `main` at `84c1b26`)
-- **Reference repo (read-only):** `/home/sethyrung/Projects/personal/ebook-backend` (`main` — includes all Java source, `V1`–`V12` Flyway migrations, email HTML templates, `TASKS.md`, and `seed-data.sql`)
+- **Target worktree:** `/home/sethyrung/Projects/personal/worktrees/ebook-backend` (branch `laravel-rust-port`)
+- **Reference repo (read-only):** `/home/sethyrung/Projects/personal/ebook-backend` (`main` at `84c1b26`, with Java source and the `V1`–`V12` Flyway migrations)
 - **Installed toolchain:**
   - Rust `1.100.1` (`cargo` / `rustc` via `mise`)
   - Laravel CLI `0.5.1` at `~/.laravel/bin/laravel` (run `source ~/.config/laravel-cli/env.sh` if not in `PATH`)
 - **Laravel Rust docs:** `https://laravel.com/rust/docs` — you can also query Markdown docs directly via `https://laravel.com/.well-known/search?q=<query>` (e.g. `authentication`, `request-guards`, `models`, `migrations`, `validation`, `mail`).
 
-Start fresh in the worktree by clearing out the Java/Gradle/Keycloak files (keeping `.git`, `LICENSE`, and useful assets like the HTML email templates and `seed-data.sql`), scaffolding a new Laravel Rust app (`laravel new ... --rust`), and updating `docker-compose.yml` to run **PostgreSQL 17 + MinIO + API** (drop Keycloak).
+Start with a fresh PostgreSQL database and new native-auth accounts. The Laravel Rust scaffold runs locally with PostgreSQL 19 in Compose. Add the API container as part of the port.
 
 ---
 
@@ -22,9 +22,9 @@ Start fresh in the worktree by clearing out the Java/Gradle/Keycloak files (keep
    - Preserve the `TokenResponse` wire shape (`access_token`, `expires_in`, `refresh_token`, `refresh_expires_in`, `token_type`) with revocable refresh tokens (DB-backed `refresh_tokens` table + signed JWT or opaque DB-backed access tokens).
    - Add `password_hash`, `email_verified_at` (or `email_verified`), and `role` (`'USER'` / `'ADMIN'`) to `users`.
    - Preserve the `email_verified` gate on `POST /api/auth/change-password` and `POST /api/borrows` (returning `ApiResponseCode::EMAIL_NOT_VERIFIED`).
-   - Reuse the existing email HTML templates in `src/main/resources/templates/` (`password-reset-email.html`, `verify-email.html`) via Resend (or Laravel Rust Mailer), keeping `AUTH_LINKS_WEB_URL` and `AUTH_LINKS_MOBILE_SCHEME` (`?platform=mobile` deep link support on `forgot-password`).
+   - Reuse the email HTML templates in `resources/mail/` (`password-reset-email.html`, `verify-email.html`) via Resend (or Laravel Rust Mailer), keeping `AUTH_LINKS_WEB_URL` and `AUTH_LINKS_MOBILE_SCHEME` (`?platform=mobile` deep link support on `forgot-password`).
 2. **Preserve the Flutter Wire Contract**
-   - **JSON casing:** Global `snake_case` across all request/response payloads (matching Spring's `PropertyNamingStrategies.SNAKE_CASE`).
+   - **JSON casing:** Use `snake_case` for request and response fields. Update Flutter call sites that use other casing.
    - **Response envelope:** Every response uses:
      ```json
      {
@@ -41,12 +41,12 @@ Start fresh in the worktree by clearing out the Java/Gradle/Keycloak files (keep
      - Omit `data` / `meta` when `null`.
      - `GET /api/notifications` includes `unread_count` inside `meta`.
    - **Error HTTP status convention:** The existing Spring Boot app (`GlobalExceptionHandler` & `SecurityConfig`) intentionally returns **HTTP 200** with the error code inside `status.code` (only `AccessDeniedHandler` returns HTTP 403). Keep this envelope contract consistent so the Flutter client's `ApiEnvelope` parser doesn't break.
-3. **S3 / MinIO File Delivery**
-   - Port `FileStorageService` and `FileDeliveryService` for presigned GET (`pdf`, `audio/{chapterId}`) and presigned PUT (`admin/books/{id}/{cover,pdf,audio}`) against MinIO/S3 (`STORAGE_S3_*` env vars).
+3. **S3 File Delivery**
+   - Use Laravel Rust's S3 disk for presigned GET (`pdf`, `audio/{chapterId}`) and presigned PUT (`admin/books/{id}/{cover,pdf,audio}`) against an S3-compatible endpoint.
 
 ---
 
-## Database Schema to Migrate (17 existing tables + native auth additions)
+## Database Schema (20 reference tables + native auth additions)
 
 Reference SQL: `/home/sethyrung/Projects/personal/ebook-backend/src/main/resources/db/migration/V1`–`V12`.
 
@@ -56,15 +56,15 @@ Reference SQL: `/home/sethyrung/Projects/personal/ebook-backend/src/main/resourc
 - **Borrowing:** `book_copies`, `borrows`, `membership_limits` (seeded with `FREE`, `PREMIUM`, `VIP` from `V4`)
 - **Notifications & Stats:** `notifications`, `notification_preferences`, `reading_stats`, `achievements`, `user_achievements`, `reading_goals` (`UNIQUE(user_id, type, period_start, period_end)`)
 
-Keep UUID string IDs and column semantics compatible with `seed-data.sql` (updating the seeded user row with a default password hash + verified email for local testing).
+Keep UUID string IDs. Build fresh local seed data with a verified test user.
 
 ---
 
-## Endpoints to Port (51 Routes)
+## Endpoints to Port (61 Routes)
 
 Check exact DTOs and business logic in `/home/sethyrung/Projects/personal/ebook-backend/src/main/java/com/ebook/backend/`.
 
-- **Health (1, public):** `GET /api/ping` -> `"Pong"`
+- **Health (1, public):** `GET /api/ping` returns `"Pong"` in the response envelope's `data` field.
 - **Auth (10):**
   - Public: `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `POST /api/auth/forgot-password` (`?platform=mobile`), `POST /api/auth/reset-password`, `POST /api/auth/verify-email`, `POST /api/auth/resend-verification`
   - Auth: `GET /api/auth/me`, `POST /api/auth/change-password`
@@ -98,7 +98,7 @@ Check exact DTOs and business logic in `/home/sethyrung/Projects/personal/ebook-
 ## Definition of Done
 
 - Clean Laravel Rust project compiling and running in `/home/sethyrung/Projects/personal/worktrees/ebook-backend` on `laravel-rust-port`.
-- All migrations run cleanly against PostgreSQL 17 and work with updated `seed-data.sql`.
-- All 51 endpoints implemented with the exact `ApiResponse` envelope and native auth replacing Keycloak.
+- All migrations and new local seed data run cleanly against PostgreSQL 19.
+- All 61 endpoints implemented with the `ApiResponse` envelope and native auth replacing Keycloak.
 - Integration/feature tests covering auth flows (register, login, refresh, logout, verify email, forgot/reset/change password), borrow lifecycle + limits, book catalog/search, library/progress/stats/goals, notifications, and admin guards.
-- Updated `docker-compose.yml` (Postgres + MinIO + API, no Keycloak) and `.env.example`.
+- Run PostgreSQL and the API in Compose.
