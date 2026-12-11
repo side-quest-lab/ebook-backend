@@ -58,3 +58,15 @@ If you only want to run the API locally, make sure PostgreSQL and Keycloak are a
 - Keycloak: `http://localhost:8080` by default
 - API docs: `/swagger-ui/index.html`
 - Health check: `/api/ping`
+
+## Laravel Rust API scaffold
+
+Install Rust 1.99+ and Laravel CLI. Use a separate PostgreSQL database and worktree for the Rust scaffold while developing both backends. Copy `.env.rust.example` to `.env` in the Rust worktree and point `DATABASE_URL` at its database.
+
+```sh
+laravel key:generate
+laravel migrate
+cargo run --locked
+```
+
+The scaffold serves `/up` and `/api/version`. Set `DATABASE_URL` to a disposable PostgreSQL database when running `cargo test --locked`.

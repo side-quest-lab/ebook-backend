@@ -43,3 +43,6 @@ out/
 AGENTS.md
 .claude
 CLAUDE.md
+# Laravel Rust
+/.cargo/config.local.toml
+/target
