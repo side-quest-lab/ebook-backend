@@ -7,4 +7,10 @@ pub fn routes(route: &mut Router) {
     route.get("/openapi.json", async || {
         ([(CONTENT_TYPE, "application/json")], include_str!("../../openapi.json"))
     });
+    route.get("/docs", async || {
+        (
+            [(CONTENT_TYPE, "text/html; charset=utf-8")],
+            include_str!("../../resources/swagger-ui.html"),
+        )
+    });
 }

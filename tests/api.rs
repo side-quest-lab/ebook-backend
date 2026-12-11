@@ -25,3 +25,13 @@ async fn the_api_serves_its_openapi_document(app: Application) {
         json!(["laravel"])
     );
 }
+
+#[laravel::test]
+async fn swagger_ui_uses_the_local_openapi_document(app: Application) {
+    app.get("/api/docs")
+        .await
+        .assert_ok()
+        .assert_header("content-type", "text/html; charset=utf-8")
+        .assert_see("SwaggerUIBundle")
+        .assert_see("./openapi.json");
+}

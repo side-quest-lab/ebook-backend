@@ -24,7 +24,7 @@ DATABASE_URL=postgres://ebook:ebook@127.0.0.1:15432/ebook_test cargo test --lock
 
 ## API documentation
 
-Fetch the [OpenAPI document](http://127.0.0.1:8000/api/openapi.json) from the running API at `/api/openapi.json`. Update [`openapi.json`](openapi.json) when you add or change an endpoint.
+Open [Swagger UI](http://127.0.0.1:8000/api/docs) to browse and try endpoints. The UI loads Swagger assets from jsDelivr. For clients and tooling, fetch the [OpenAPI document](http://127.0.0.1:8000/api/openapi.json). Update [`openapi.json`](openapi.json) when you add or change an endpoint.
 
 ## Cloudflare R2
 
