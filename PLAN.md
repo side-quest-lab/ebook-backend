@@ -11,7 +11,7 @@ Port the E-Library mobile app backend from Spring Boot (Java 25 + Keycloak) to *
   - Laravel CLI `0.5.1` at `~/.laravel/bin/laravel` (run `source ~/.config/laravel-cli/env.sh` if not in `PATH`)
 - **Laravel Rust docs:** `https://laravel.com/rust/docs` — you can also query Markdown docs directly via `https://laravel.com/.well-known/search?q=<query>` (e.g. `authentication`, `request-guards`, `models`, `migrations`, `validation`, `mail`).
 
-Start with a fresh PostgreSQL database and new native-auth accounts. The Laravel Rust scaffold runs locally with PostgreSQL 19 in Compose. Add the API container as part of the port.
+Start with a fresh PostgreSQL database and new native-auth accounts. The Laravel Rust scaffold runs locally with PostgreSQL 19 in Compose and uses Cloudflare R2 for object storage. Add the API container as part of the port.
 
 ---
 
@@ -41,8 +41,8 @@ Start with a fresh PostgreSQL database and new native-auth accounts. The Laravel
      - Omit `data` / `meta` when `null`.
      - `GET /api/notifications` includes `unread_count` inside `meta`.
    - **Error HTTP status convention:** The existing Spring Boot app (`GlobalExceptionHandler` & `SecurityConfig`) intentionally returns **HTTP 200** with the error code inside `status.code` (only `AccessDeniedHandler` returns HTTP 403). Keep this envelope contract consistent so the Flutter client's `ApiEnvelope` parser doesn't break.
-3. **S3 File Delivery**
-   - Use Laravel Rust's S3 disk for presigned GET (`pdf`, `audio/{chapterId}`) and presigned PUT (`admin/books/{id}/{cover,pdf,audio}`) against an S3-compatible endpoint.
+3. **Cloudflare R2 File Delivery**
+   - Use Laravel Rust's S3 disk for presigned GET (`pdf`, `audio/{chapterId}`) and presigned PUT (`admin/books/{id}/{cover,pdf,audio}`) against the Cloudflare R2 S3 API.
 
 ---
 
@@ -101,4 +101,4 @@ Check exact DTOs and business logic in `/home/sethyrung/Projects/personal/ebook-
 - All migrations and new local seed data run cleanly against PostgreSQL 19.
 - All 61 endpoints implemented with the `ApiResponse` envelope and native auth replacing Keycloak.
 - Integration/feature tests covering auth flows (register, login, refresh, logout, verify email, forgot/reset/change password), borrow lifecycle + limits, book catalog/search, library/progress/stats/goals, notifications, and admin guards.
-- Run PostgreSQL and the API in Compose.
+- Run PostgreSQL and the API in Compose, with Cloudflare R2 configured through `.env.example`.
