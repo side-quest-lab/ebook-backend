@@ -23,6 +23,7 @@ pub(super) fn routes(route: &mut Router) {
         route.post("/refresh", refresh);
         route.post("/logout", logout);
         route.get("/me", me).middleware(Authenticate::via::<BearerSessions>());
+        recovery::routes(route);
     });
 }
 
@@ -249,3 +250,4 @@ async fn logout(Valid(input): Valid<Refresh>) -> laravel::Result<ApiResponse> {
 async fn me(Authenticated(user): Authenticated<User>) -> ApiResponse {
     ApiResponse::success(json!(Account::from(user)))
 }
+mod recovery;

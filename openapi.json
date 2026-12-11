@@ -236,6 +236,157 @@
         }
       }
     },
+    "/api/auth/forgot-password": {
+      "post": {
+        "operationId": "forgotPassword",
+        "summary": "Request a password reset",
+        "tags": ["Authentication"],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmailInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {"$ref": "#/components/schemas/ValidationFields"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reset-password": {
+      "post": {
+        "operationId": "resetPassword",
+        "summary": "Reset a password using a token",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ResetInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {"$ref": "#/components/schemas/ValidationFields"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/verify-email": {
+      "post": {
+        "operationId": "verifyEmail",
+        "summary": "Verify an email address using a token",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/VerifyInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {"$ref": "#/components/schemas/ValidationFields"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/resend-verification": {
+      "post": {
+        "operationId": "resendVerification",
+        "summary": "Send an email verification link",
+        "description": "Supply a bearer token for the signed-in account or submit the account email in the request body.",
+        "tags": ["Authentication"],
+        "security": [{}, {"bearerAuth": []}],
+        "requestBody": {
+          "required": false,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmailInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {"$ref": "#/components/schemas/ValidationFields"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/change-password": {
+      "post": {
+        "operationId": "changePassword",
+        "summary": "Change the signed-in user’s password",
+        "tags": ["Authentication"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ChangeInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {"$ref": "#/components/schemas/ValidationFields"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/docs": {
       "get": {
         "operationId": "getSwaggerUi",
@@ -312,6 +463,22 @@
         "type": "object",
         "properties": {"refresh_token": {"type": "string"}},
         "required": ["refresh_token"]
+      },
+      "EmailInput": {
+        "type": "object",
+        "properties": {"email": {"type": "string", "format": "email"}},
+        "required": ["email"]
+      },
+      "VerifyInput": {"type": "object", "properties": {"token": {"type": "string"}}, "required": ["token"]},
+      "ResetInput": {
+        "type": "object",
+        "properties": {"token": {"type": "string"}, "new_password": {"type": "string"}},
+        "required": ["token", "new_password"]
+      },
+      "ChangeInput": {
+        "type": "object",
+        "properties": {"old_password": {"type": "string"}, "new_password": {"type": "string"}},
+        "required": ["old_password", "new_password"]
       },
       "ValidationFields": {"type": "object", "additionalProperties": {"type": "string"}}
     },
