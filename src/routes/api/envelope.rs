@@ -32,6 +32,10 @@ impl ApiResponse {
         Self::new(code, message, Value::Null, Value::Null)
     }
 
+    pub(super) fn with_meta(data: Value, meta: Value) -> Self {
+        Self::new("SUCCESS", "Success", data, meta)
+    }
+
     fn new(code: &'static str, message: impl Into<String>, data: Value, meta: Value) -> Self {
         Self {
             status: ApiStatus {

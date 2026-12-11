@@ -387,6 +387,508 @@
         }
       }
     },
+    "/api/books": {
+      "get": {
+        "operationId": "listBooks",
+        "summary": "Browse books",
+        "tags": ["Catalog"],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {"name": "format", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "sort", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "order", "in": "query", "required": false, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/BookItem"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/featured": {
+      "get": {
+        "operationId": "listFeaturedBooks",
+        "summary": "List featured books",
+        "tags": ["Catalog"],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/BookItem"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/trending": {
+      "get": {
+        "operationId": "listTrendingBooks",
+        "summary": "List trending books",
+        "tags": ["Catalog"],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/BookItem"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/search": {
+      "get": {
+        "operationId": "searchBooks",
+        "summary": "Search title, author, or ISBN",
+        "tags": ["Catalog"],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          },
+          {"name": "q", "in": "query", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {"name": "format", "in": "query", "required": false, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/BookItem"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/search/suggestions": {
+      "get": {
+        "operationId": "suggestBooks",
+        "summary": "Get book suggestions",
+        "tags": ["Catalog"],
+        "parameters": [{"name": "q", "in": "query", "required": false, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/BookItem"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{id}": {
+      "get": {
+        "operationId": "getBook",
+        "summary": "Get book details",
+        "tags": ["Catalog"],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Book"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{id}/similar": {
+      "get": {
+        "operationId": "listSimilarBooks",
+        "summary": "Get books with shared categories",
+        "tags": ["Catalog"],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/BookItem"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{id}/summary": {
+      "get": {
+        "operationId": "getBookSummary",
+        "summary": "Get a book summary",
+        "tags": ["Catalog"],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/BookSummary"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{id}/reviews": {
+      "get": {
+        "operationId": "listReviews",
+        "summary": "List book reviews",
+        "tags": ["Catalog"],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/Review"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createReview",
+        "summary": "Write a book review",
+        "tags": ["Catalog"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReviewInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Review"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/scan": {
+      "post": {
+        "operationId": "scanBook",
+        "summary": "Look up a physical copy code",
+        "tags": ["Catalog"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ScanInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Scan"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/categories": {
+      "get": {
+        "operationId": "listCategories",
+        "summary": "List book categories",
+        "tags": ["Catalog"],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {"$ref": "#/components/schemas/CategoryCount"}
+                        },
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/banners": {
+      "get": {
+        "operationId": "listBanners",
+        "summary": "List active banners",
+        "tags": ["Catalog"],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/Banner"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/docs": {
       "get": {
         "operationId": "getSwaggerUi",
@@ -411,6 +913,16 @@
           "request_id": {"type": "string", "format": "uuid"},
           "request_time": {"type": "integer", "format": "int64", "description": "Unix time in milliseconds"}
         }
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "total": {"type": "integer"},
+          "limit": {"type": "integer"},
+          "offset": {"type": "integer"},
+          "unread_count": {"type": "integer"}
+        },
+        "required": ["total", "limit", "offset"]
       },
       "Account": {
         "type": "object",
@@ -480,9 +992,132 @@
         "properties": {"old_password": {"type": "string"}, "new_password": {"type": "string"}},
         "required": ["old_password", "new_password"]
       },
+      "BookItem": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "author": {"type": "string"},
+          "cover_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "rating": {"type": "number"},
+          "rating_count": {"type": "integer"},
+          "formats": {"type": "array", "items": {"type": "string"}},
+          "status": {"type": "string"},
+          "available_copies": {"type": "integer"}
+        },
+        "required": ["id", "title", "author", "formats"]
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "icon": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+        },
+        "required": ["id", "name"]
+      },
+      "CategoryCount": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "icon": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "book_count": {"type": "integer"}
+        },
+        "required": ["id", "name", "book_count"]
+      },
+      "BookSummary": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "summary": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "key_points": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["id", "title", "key_points"]
+      },
+      "Banner": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "subtitle": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "image_url": {"type": "string"},
+          "book_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "action_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "display_order": {"type": "integer"}
+        },
+        "required": ["id", "title", "image_url", "display_order"]
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "book_id": {"type": "string"},
+          "user_id": {"type": "string"},
+          "user_name": {"type": "string"},
+          "user_avatar_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "rating": {"type": "integer"},
+          "content": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "helpful_count": {"type": "integer"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "rating"]
+      },
+      "ReviewInput": {
+        "type": "object",
+        "properties": {
+          "rating": {"type": "integer", "minimum": 1, "maximum": 5},
+          "content": {"type": "string"}
+        },
+        "required": ["rating"]
+      },
+      "Scan": {
+        "type": "object",
+        "properties": {
+          "book_id": {"type": "string"},
+          "book_title": {"type": "string"},
+          "book_author": {"type": "string"},
+          "cover_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "copy_id": {"type": "string"},
+          "copy_code": {"type": "string"},
+          "format": {"type": "string"},
+          "status": {"type": "string"},
+          "location": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+        },
+        "required": ["book_id", "copy_id"]
+      },
+      "ScanInput": {"type": "object", "properties": {"code": {"type": "string"}}, "required": ["code"]},
+      "BookDetails": {
+        "type": "object",
+        "properties": {
+          "description": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "isbn": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "page_count": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+          "published_date": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+          "publisher": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "language": {"type": "string"},
+          "total_copies": {"type": "integer"},
+          "duration_minutes": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+          "narrator": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "shelf_location": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "summary": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "key_points": {"type": "array", "items": {"type": "string"}},
+          "categories": {"type": "array", "items": {"$ref": "#/components/schemas/Category"}},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "Book": {
+        "allOf": [
+          {"$ref": "#/components/schemas/BookItem"},
+          {"$ref": "#/components/schemas/BookDetails"}
+        ]
+      },
       "ValidationFields": {"type": "object", "additionalProperties": {"type": "string"}}
     },
     "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}}
   },
-  "tags": [{"name": "Health"}, {"name": "Authentication"}]
+  "tags": [{"name": "Health"}, {"name": "Authentication"}, {"name": "Catalog"}]
 }
