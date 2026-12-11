@@ -2,9 +2,34 @@
   "openapi": "3.1.1",
   "info": {
     "title": "E-Library API",
-    "version": "0.1.0"
+    "version": "0.1.0",
+    "description": "The mobile API uses snake_case fields. Domain outcomes are reported in status.code."
   },
   "paths": {
+    "/api/ping": {
+      "get": {
+        "operationId": "ping",
+        "summary": "Check the E-Library API",
+        "responses": {
+          "200": {
+            "description": "The API is responding.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "data"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {"const": "Pong"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Health"]
+      }
+    },
     "/up": {
       "get": {
         "operationId": "getHealth",
@@ -12,21 +37,14 @@
         "responses": {
           "200": {
             "description": "The application started successfully.",
-            "content": {
-              "text/html": {
-                "schema": { "type": "string" }
-              }
-            }
+            "content": {"text/html": {"schema": {"type": "string"}}}
           },
           "503": {
             "description": "The application failed to start.",
-            "content": {
-              "text/html": {
-                "schema": { "type": "string" }
-              }
-            }
+            "content": {"text/html": {"schema": {"type": "string"}}}
           }
-        }
+        },
+        "tags": ["Health"]
       }
     },
     "/api/version": {
@@ -41,9 +59,7 @@
                 "schema": {
                   "type": "object",
                   "required": ["laravel"],
-                  "properties": {
-                    "laravel": { "type": "string" }
-                  }
+                  "properties": {"laravel": {"type": "string"}}
                 }
               }
             }
@@ -58,14 +74,37 @@
         "responses": {
           "200": {
             "description": "The OpenAPI description of the E-Library API.",
-            "content": {
-              "application/json": {
-                "schema": { "type": "object" }
-              }
-            }
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/docs": {
+      "get": {
+        "operationId": "getSwaggerUi",
+        "summary": "Open Swagger UI",
+        "responses": {
+          "200": {
+            "description": "Interactive API documentation",
+            "content": {"text/html": {"schema": {"type": "string"}}}
           }
         }
       }
     }
-  }
+  },
+  "components": {
+    "schemas": {
+      "ApiStatus": {
+        "type": "object",
+        "required": ["code", "message", "request_id", "request_time"],
+        "properties": {
+          "code": {"type": "string"},
+          "message": {"type": "string"},
+          "request_id": {"type": "string", "format": "uuid"},
+          "request_time": {"type": "integer", "format": "int64", "description": "Unix time in milliseconds"}
+        }
+      }
+    }
+  },
+  "tags": [{"name": "Health"}]
 }

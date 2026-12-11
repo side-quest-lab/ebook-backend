@@ -1,6 +1,25 @@
 use laravel::testing::prelude::*;
 
 #[laravel::test]
+async fn ping_uses_the_flutter_response_envelope(app: Application) {
+    let response = app.get("/api/ping").await;
+    response.assert_ok();
+    let body = response.json();
+    assert_eq!(body["data"], "Pong");
+    assert_eq!(body["status"]["code"], "SUCCESS");
+    assert_eq!(body["status"]["message"], "Success");
+    assert!(
+        body["status"]["request_id"]
+            .as_str()
+            .unwrap()
+            .parse::<laravel::str::Uuid>()
+            .is_ok()
+    );
+    assert!(body["status"]["request_time"].as_u64().unwrap() >= 1_700_000_000_000);
+    assert!(body.get("meta").is_none());
+}
+
+#[laravel::test]
 async fn the_api_reports_laravels_version(app: Application) {
     app.get("/api/version")
         .await
