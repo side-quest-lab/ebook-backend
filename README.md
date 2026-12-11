@@ -22,6 +22,10 @@ PostgreSQL 19 initializes a fresh Compose volume. The previous `postgres_data` v
 DATABASE_URL=postgres://ebook:ebook@127.0.0.1:15432/ebook_test cargo test --locked
 ```
 
+## API documentation
+
+Fetch the [OpenAPI document](http://127.0.0.1:8000/api/openapi.json) from the running API at `/api/openapi.json`. Update [`openapi.json`](openapi.json) when you add or change an endpoint.
+
 ## Cloudflare R2
 
 Set `FILESYSTEM_DISK=s3` in `.env` to use R2. Set `AWS_BUCKET` to your bucket name, `AWS_ENDPOINT` to your account's S3 API endpoint, and `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` to credentials scoped to that bucket. Use `AWS_DEFAULT_REGION=auto` and `AWS_USE_PATH_STYLE_ENDPOINT=true`. See the [Cloudflare R2 S3 setup](https://developers.cloudflare.com/r2/get-started/s3/).

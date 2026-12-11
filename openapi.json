@@ -1,0 +1,71 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "E-Library API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/up": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Check application health",
+        "responses": {
+          "200": {
+            "description": "The application started successfully.",
+            "content": {
+              "text/html": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "503": {
+            "description": "The application failed to start.",
+            "content": {
+              "text/html": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/version": {
+      "get": {
+        "operationId": "getFrameworkVersion",
+        "summary": "Get the Laravel framework version",
+        "responses": {
+          "200": {
+            "description": "The installed Laravel Rust version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["laravel"],
+                  "properties": {
+                    "laravel": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "operationId": "getOpenApiDocument",
+        "summary": "Get the OpenAPI document",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI description of the E-Library API.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
