@@ -18,6 +18,15 @@ The health check is at `http://127.0.0.1:8000/up`. PostgreSQL 19 listens on `127
 
 PostgreSQL 19 initializes a fresh Compose volume. The previous `postgres_data` volume remains available for backup or export.
 
+Generate `APP_KEY` before starting the Compose stack and seeding the local database.
+
+```sh
+docker compose up -d --build --wait
+docker compose exec api ebook-backend db:seed
+```
+
+The local seeder adds a sample book and the verified account `test@example.com` with password `password`. Use `EBOOK_HTTP_PORT` or `EBOOK_POSTGRES_PORT` when a default host port is occupied. When running Cargo on the host, update `DATABASE_URL` to match a changed PostgreSQL port.
+
 ```sh
 DATABASE_URL=postgres://ebook:ebook@127.0.0.1:15432/ebook_test cargo test --locked
 ```

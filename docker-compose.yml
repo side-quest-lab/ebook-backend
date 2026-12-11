@@ -1,6 +1,27 @@
 name: ebook-backend-rust
 
 services:
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://ebook:ebook@postgres:5432/ebook
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8000
+    ports:
+      - "127.0.0.1:${EBOOK_HTTP_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["sh", "-ec", "ebook-backend migrate --force --no-interaction && exec ebook-backend"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   postgres:
     image: postgres:19-alpine
     environment:
@@ -8,7 +29,7 @@ services:
       POSTGRES_USER: ebook
       POSTGRES_PASSWORD: ebook
     ports:
-      - "127.0.0.1:15432:5432"
+      - "127.0.0.1:${EBOOK_POSTGRES_PORT:-15432}:5432"
     volumes:
       - postgres19_data:/var/lib/postgresql
     healthcheck:
