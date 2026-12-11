@@ -209,6 +209,128 @@ async fn discovery_library_and_reading_stats_work_together(app: Application) {
 }
 
 #[laravel::test]
+async fn checkout_respects_limits_and_notification_preferences(app: Application) {
+    catalog_fixtures(&app).await;
+    let first = register(&app, "first@example.test").await;
+    let second = register(&app, "second@example.test").await;
+    let body = json!({"book_id":"first", "format_type":"physical"});
+    let response = app
+        .post("/api/borrows")
+        .header("Authorization", &first)
+        .json(&body)
+        .await
+        .json();
+    assert_eq!(response["status"]["code"], "EMAIL_NOT_VERIFIED", "{response}");
+    app.scope(async || {
+        db::default_connection()
+            .unwrap()
+            .query("UPDATE users SET email_verified_at = now()")
+            .statement()
+            .await
+            .unwrap();
+    })
+    .await;
+    let first_result = app.post("/api/borrows").header("Authorization", &first).json(&body);
+    let second_result = app.post("/api/borrows").header("Authorization", &second).json(&body);
+    let (first_result, second_result) = tokio::join!(async { first_result.await.json() }, async {
+        second_result.await.json()
+    });
+    let (winner, loser, win_auth, lose_auth) = if first_result["status"]["code"] == "SUCCESS" {
+        (first_result, second_result, &first, &second)
+    } else {
+        (second_result, first_result, &second, &first)
+    };
+    assert_eq!(loser["status"]["code"], "INVALID_REQUEST", "{loser}");
+    let borrowed = success(winner);
+    assert_eq!(borrowed["available_copies"], 0);
+    let id = borrowed["id"].as_str().unwrap();
+    assert_eq!(
+        app.get(format!("/api/borrows/{id}"))
+            .header("Authorization", lose_auth)
+            .await
+            .json()["status"]["code"],
+        "NOT_FOUND"
+    );
+    let notification = app
+        .get("/api/notifications")
+        .header("Authorization", win_auth)
+        .await
+        .json();
+    assert_eq!(notification["meta"]["unread_count"], 1);
+    let notice = success(notification);
+    let notice_path = format!("/api/notifications/{}/read", notice[0]["id"].as_str().unwrap());
+    assert_eq!(
+        success(app.patch(&notice_path).header("Authorization", win_auth).await.json())["is_read"],
+        true
+    );
+    assert_eq!(
+        success(
+            app.get("/api/notifications/unread-count")
+                .header("Authorization", win_auth)
+                .await
+                .json()
+        )["count"],
+        0
+    );
+    let renew_path = format!("/api/borrows/{id}/renew");
+    assert_eq!(
+        success(app.post(&renew_path).header("Authorization", win_auth).await.json())["renewal_count"],
+        1
+    );
+    assert_eq!(
+        app.post(&renew_path).header("Authorization", win_auth).await.json()["status"]["code"],
+        "INVALID_REQUEST"
+    );
+    let return_path = format!("/api/borrows/{id}/return");
+    assert_eq!(
+        success(app.post(&return_path).header("Authorization", win_auth).await.json())["available_copies"],
+        1
+    );
+
+    success(
+        app.patch("/api/notifications/preferences")
+            .header("Authorization", lose_auth)
+            .json(json!({"type":"borrow_approved", "enabled":false}))
+            .await
+            .json(),
+    );
+    for (book_id, format) in [("first", "physical"), ("second", "pdf"), ("fourth", "audio")] {
+        success(
+            app.post("/api/borrows")
+                .header("Authorization", lose_auth)
+                .json(json!({"book_id":book_id, "format_type":format}))
+                .await
+                .json(),
+        );
+    }
+    assert_eq!(
+        success(
+            app.get("/api/borrows/limits")
+                .header("Authorization", lose_auth)
+                .await
+                .json()
+        )["current_digital_borrows"],
+        2
+    );
+    let capped = app
+        .post("/api/borrows")
+        .header("Authorization", lose_auth)
+        .json(json!({"book_id":"third", "format_type":"pdf"}))
+        .await
+        .json();
+    assert_eq!(capped["status"]["code"], "INVALID_REQUEST");
+    assert_eq!(
+        success(
+            app.get("/api/notifications/unread-count")
+                .header("Authorization", lose_auth)
+                .await
+                .json()
+        )["count"],
+        0
+    );
+}
+
+#[laravel::test]
 async fn account_actions_are_expiring_single_use_and_revoke_sessions(app: Application) {
     let auth = register(&app, "account@example.test").await;
     success(

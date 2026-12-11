@@ -1,6 +1,8 @@
 mod auth;
+mod borrows;
 mod catalog;
 pub(crate) mod envelope;
+mod notifications;
 mod users;
 
 use laravel::http::header::CONTENT_TYPE;
@@ -14,6 +16,8 @@ pub fn routes(route: &mut Router) {
     auth::routes(route);
     catalog::routes(route);
     users::routes(route);
+    borrows::routes(route);
+    notifications::routes(route);
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
     route.get("/openapi.json", async || {
         ([(CONTENT_TYPE, "application/json")], include_str!("../../openapi.json"))

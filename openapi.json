@@ -1456,6 +1456,457 @@
         }
       }
     },
+    "/api/borrows": {
+      "get": {
+        "operationId": "listBorrows",
+        "summary": "List your borrow history",
+        "tags": ["Borrowing"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          },
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/Borrow"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "borrowBook",
+        "summary": "Borrow a book",
+        "tags": ["Borrowing"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BorrowInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Borrow"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/borrows/limits": {
+      "get": {
+        "operationId": "getBorrowLimits",
+        "summary": "Get current borrowing limits and usage",
+        "tags": ["Borrowing"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/BorrowLimits"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/borrows/active": {
+      "get": {
+        "operationId": "listActiveBorrows",
+        "summary": "List active borrows",
+        "tags": ["Borrowing"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/Borrow"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/borrows/{id}": {
+      "get": {
+        "operationId": "getBorrow",
+        "summary": "Get a borrow record",
+        "tags": ["Borrowing"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Borrow"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/borrows/{id}/return": {
+      "post": {
+        "operationId": "returnBook",
+        "summary": "Return a borrowed book",
+        "tags": ["Borrowing"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Borrow"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/borrows/{id}/renew": {
+      "post": {
+        "operationId": "renewBorrow",
+        "summary": "Renew a borrowed book",
+        "tags": ["Borrowing"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Borrow"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "summary": "List your notifications",
+        "tags": ["Notifications"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          },
+          {"name": "unread", "in": "query", "required": false, "schema": {"type": "boolean"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {"$ref": "#/components/schemas/Notification"}
+                        },
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "operationId": "getUnreadCount",
+        "summary": "Count unread notifications",
+        "tags": ["Notifications"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Count"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "patch": {
+        "operationId": "readNotification",
+        "summary": "Mark a notification as read",
+        "tags": ["Notifications"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Notification"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "operationId": "readAllNotifications",
+        "summary": "Mark all notifications as read",
+        "tags": ["Notifications"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {"status": {"$ref": "#/components/schemas/ApiStatus"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}": {
+      "delete": {
+        "operationId": "deleteNotification",
+        "summary": "Delete a notification",
+        "tags": ["Notifications"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {"status": {"$ref": "#/components/schemas/ApiStatus"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/preferences": {
+      "get": {
+        "operationId": "getNotificationPreferences",
+        "summary": "List notification preferences",
+        "tags": ["Notifications"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {"$ref": "#/components/schemas/Preference"}
+                        },
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateNotificationPreference",
+        "summary": "Set a notification preference",
+        "tags": ["Notifications"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Preference"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Preference"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/docs": {
       "get": {
         "operationId": "getSwaggerUi",
@@ -1821,6 +2272,71 @@
           "is_active": {"type": "boolean"}
         }
       },
+      "Borrow": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "book_id": {"type": "string"},
+          "book_title": {"type": "string"},
+          "book_author": {"type": "string"},
+          "cover_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "copy_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "format_type": {"type": "string"},
+          "status": {"type": "string"},
+          "borrowed_at": {"type": "string", "format": "date-time"},
+          "due_date": {"type": "string", "format": "date-time"},
+          "returned_at": {"anyOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]},
+          "renewal_count": {"type": "integer"},
+          "max_renewals": {"type": "integer"},
+          "late_fee_per_day": {"type": "number"},
+          "total_fee": {"type": "number"},
+          "available_copies": {"type": "integer"}
+        },
+        "required": ["id", "book_id", "format_type", "status", "due_date"]
+      },
+      "BorrowLimits": {
+        "type": "object",
+        "properties": {
+          "tier": {"type": "string"},
+          "max_physical_books": {"type": "integer"},
+          "max_digital_books": {"type": "integer"},
+          "max_total_borrows": {"type": "integer"},
+          "max_renewals": {"type": "integer"},
+          "borrow_duration_days": {"type": "integer"},
+          "daily_late_fee": {"type": "number"},
+          "max_fee_per_book": {"type": "number"},
+          "replacement_fee": {"type": "number"},
+          "current_physical_borrows": {"type": "integer"},
+          "current_digital_borrows": {"type": "integer"},
+          "current_total_borrows": {"type": "integer"}
+        },
+        "required": ["tier", "max_total_borrows", "current_total_borrows"]
+      },
+      "BorrowInput": {
+        "type": "object",
+        "properties": {"book_id": {"type": "string"}, "format_type": {"type": "string"}},
+        "required": ["book_id", "format_type"]
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "type": {"type": "string"},
+          "title": {"type": "string"},
+          "body": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "is_read": {"type": "boolean"},
+          "action_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "action_type": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "created_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "type", "title", "is_read"]
+      },
+      "Count": {"type": "object", "properties": {"count": {"type": "integer"}}, "required": ["count"]},
+      "Preference": {
+        "type": "object",
+        "properties": {"type": {"type": "string"}, "enabled": {"type": "boolean"}},
+        "required": ["type", "enabled"]
+      },
       "BookDetails": {
         "type": "object",
         "properties": {
@@ -1851,5 +2367,12 @@
     },
     "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}}
   },
-  "tags": [{"name": "Health"}, {"name": "Authentication"}, {"name": "Catalog"}, {"name": "Readers"}]
+  "tags": [
+    {"name": "Health"},
+    {"name": "Authentication"},
+    {"name": "Catalog"},
+    {"name": "Readers"},
+    {"name": "Borrowing"},
+    {"name": "Notifications"}
+  ]
 }
