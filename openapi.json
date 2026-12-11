@@ -3,7 +3,7 @@
   "info": {
     "title": "E-Library API",
     "version": "0.1.0",
-    "description": "The mobile API uses snake_case fields. Domain outcomes are reported in status.code."
+    "description": "The mobile API uses snake_case fields. Domain outcomes are reported in status.code. An expired bearer token returns HTTP 200 with UNAUTHORIZED so the client can refresh and retry."
   },
   "paths": {
     "/api/ping": {
@@ -79,6 +79,163 @@
         }
       }
     },
+    "/api/auth/register": {
+      "post": {
+        "operationId": "register",
+        "summary": "Create an account",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RegisterInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Session"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "Sign in",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LoginInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Session"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "operationId": "refreshSession",
+        "summary": "Rotate the access and refresh tokens",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RefreshInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Tokens"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "Revoke a bearer session",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RefreshInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {"$ref": "#/components/schemas/ValidationFields"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "getAccount",
+        "summary": "Get the signed-in user",
+        "tags": ["Authentication"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Account"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/docs": {
       "get": {
         "operationId": "getSwaggerUi",
@@ -103,8 +260,62 @@
           "request_id": {"type": "string", "format": "uuid"},
           "request_time": {"type": "integer", "format": "int64", "description": "Unix time in milliseconds"}
         }
-      }
-    }
+      },
+      "Account": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "first_name": {"type": "string"},
+          "last_name": {"type": "string"},
+          "email": {"type": "string", "format": "email"},
+          "avatar_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "tier": {"type": "string"},
+          "email_verified": {"type": "boolean"}
+        },
+        "required": ["id", "first_name", "last_name", "email", "tier", "email_verified"]
+      },
+      "Tokens": {
+        "type": "object",
+        "properties": {
+          "access_token": {"type": "string"},
+          "refresh_token": {"type": "string"},
+          "expires_in": {"type": "integer"},
+          "refresh_expires_in": {"type": "integer"},
+          "token_type": {"type": "string"}
+        },
+        "required": ["access_token", "refresh_token", "expires_in", "refresh_expires_in", "token_type"]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "user": {"$ref": "#/components/schemas/Account"},
+          "tokens": {"$ref": "#/components/schemas/Tokens"}
+        },
+        "required": ["user", "tokens"]
+      },
+      "LoginInput": {
+        "type": "object",
+        "properties": {"email": {"type": "string", "format": "email"}, "password": {"type": "string"}},
+        "required": ["email", "password"]
+      },
+      "RegisterInput": {
+        "type": "object",
+        "properties": {
+          "first_name": {"type": "string"},
+          "last_name": {"type": "string"},
+          "email": {"type": "string", "format": "email"},
+          "password": {"type": "string"}
+        },
+        "required": ["first_name", "last_name", "email", "password"]
+      },
+      "RefreshInput": {
+        "type": "object",
+        "properties": {"refresh_token": {"type": "string"}},
+        "required": ["refresh_token"]
+      },
+      "ValidationFields": {"type": "object", "additionalProperties": {"type": "string"}}
+    },
+    "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}}
   },
-  "tags": [{"name": "Health"}]
+  "tags": [{"name": "Health"}, {"name": "Authentication"}]
 }
