@@ -43,7 +43,7 @@ async fn catalog_fixtures(app: &Application) {
 }
 
 #[laravel::test]
-async fn catalog_and_user_library_work_together(app: Application) {
+async fn discovery_library_and_reading_stats_work_together(app: Application) {
     catalog_fixtures(&app).await;
     let result = app
         .get("/api/books/search?q=ada&category=science&format=audio&limit=1")
@@ -129,6 +129,83 @@ async fn catalog_and_user_library_work_together(app: Application) {
         "NOT_FOUND"
     );
     success(app.delete(&device_path).header("Authorization", &auth).await.json());
+
+    success(
+        app.post("/api/users/reading-progress")
+            .header("Authorization", &auth)
+            .json(json!({"book_id":"first", "progress_percent":25.5, "duration_seconds":61}))
+            .await
+            .json(),
+    );
+    assert_eq!(
+        success(
+            app.get("/api/users/continue-reading")
+                .header("Authorization", &auth)
+                .await
+                .json()
+        )[0]["progress_percent"],
+        25.5
+    );
+    success(
+        app.post("/api/users/reading-progress")
+            .header("Authorization", &auth)
+            .json(json!({"book_id":"first", "status":"finished"}))
+            .await
+            .json(),
+    );
+    assert_eq!(
+        success(
+            app.get("/api/users/continue-reading")
+                .header("Authorization", &auth)
+                .await
+                .json()
+        ),
+        json!([])
+    );
+    let today = app
+        .scope(async || {
+            db::default_connection()
+                .unwrap()
+                .query("SELECT CURRENT_DATE::text AS today")
+                .select_one()
+                .await
+                .unwrap()
+                .unwrap()
+                .try_get::<String>("today")
+                .unwrap()
+        })
+        .await;
+    let stat = success(
+        app.post("/api/users/stats")
+            .header("Authorization", &auth)
+            .json(json!({"date":today, "pages_read":25}))
+            .await
+            .json(),
+    );
+    assert_eq!(stat["reading_time_minutes"], 2);
+    let goal = success(
+        app.post("/api/users/goals")
+            .header("Authorization", &auth)
+            .json(json!({"type":"pages", "target_value":100, "period_start":today, "period_end":today}))
+            .await
+            .json(),
+    );
+    assert_eq!(goal["current_value"], 25);
+    let path = format!("/api/users/goals/{}", goal["id"].as_str().unwrap());
+    let updated = app
+        .patch(&path)
+        .header("Authorization", &auth)
+        .json(json!({"target_value": 80}))
+        .await
+        .json();
+    assert_eq!(success(updated)["target_value"], 80);
+    let profile = success(
+        app.get("/api/users/profile")
+            .header("Authorization", &auth)
+            .await
+            .json(),
+    );
+    assert_eq!(profile["total_reading_time_minutes"], 2);
 }
 
 #[laravel::test]

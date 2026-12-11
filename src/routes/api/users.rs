@@ -1,3 +1,5 @@
+mod reading;
+
 use laravel::auth::{Authenticate, Authenticated};
 use laravel::db;
 use laravel::prelude::*;
@@ -23,14 +25,25 @@ pub(super) fn routes(route: &mut Router) {
             route.delete("/library/{book_id}", remove_shelf);
             route.post("/devices", register_device);
             route.delete("/devices/{id}", unregister_device);
+            reading::routes(route);
         });
 }
 
-const PROFILE: &str = "SELECT jsonb_build_object(
+const PROFILE: &str =
+    "WITH active_days AS (
+        SELECT date, date - (row_number() OVER (ORDER BY date))::integer AS streak
+        FROM reading_stats WHERE user_id = $1
+        AND (pages_read > 0 OR reading_time_minutes > 0 OR books_completed > 0)
+     ), streaks AS (SELECT count(*) AS length, max(date) AS last_day FROM active_days GROUP BY streak)
+     SELECT jsonb_build_object(
         'id', public_id, 'first_name', first_name, 'last_name', last_name,
         'email', email, 'avatar_url', avatar_url, 'tier', tier, 'bio', bio, 'phone', phone,
         'favorite_genres', favorite_genres, 'join_date', created_at::date,
-        'books_read', 0, 'total_reading_time_minutes', 0, 'longest_streak', 0, 'current_streak', 0
+        'books_read', COALESCE((SELECT sum(books_completed) FROM reading_stats WHERE user_id = $1), 0),
+        'total_reading_time_minutes', COALESCE((SELECT sum(reading_time_minutes) FROM reading_stats WHERE user_id = $1), 0),
+        'longest_streak', COALESCE((SELECT max(length) FROM streaks), 0),
+        'current_streak', COALESCE((SELECT length FROM streaks WHERE last_day >= CURRENT_DATE - 1
+                                   ORDER BY last_day DESC LIMIT 1), 0)
      ) AS data FROM users WHERE id = $1";
 
 async fn profile(Authenticated(user): Authenticated<User>) -> laravel::Result<ApiResponse> {

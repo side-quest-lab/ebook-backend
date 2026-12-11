@@ -1162,6 +1162,300 @@
         }
       }
     },
+    "/api/users/continue-reading": {
+      "get": {
+        "operationId": "continueReading",
+        "summary": "List unfinished books",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 0, "minimum": 0}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {"$ref": "#/components/schemas/ReadingProgress"}
+                        },
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    },
+                    "meta": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/reading-progress": {
+      "post": {
+        "operationId": "saveReadingProgress",
+        "summary": "Save reading progress",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProgressInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {"$ref": "#/components/schemas/ValidationFields"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/stats": {
+      "get": {
+        "operationId": "listReadingStats",
+        "summary": "Get reading stats by period",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "period", "in": "query", "required": false, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {"$ref": "#/components/schemas/ReadingStat"}
+                        },
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveReadingStats",
+        "summary": "Save daily reading stats",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StatInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/ReadingStat"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/achievements": {
+      "get": {
+        "operationId": "listAchievements",
+        "summary": "List reading achievements",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {"$ref": "#/components/schemas/Achievement"}
+                        },
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/goals": {
+      "get": {
+        "operationId": "listGoals",
+        "summary": "List active reading goals",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"type": "array", "items": {"$ref": "#/components/schemas/Goal"}},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createGoal",
+        "summary": "Create or reactivate a reading goal",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateGoalInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Goal"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/goals/{id}": {
+      "patch": {
+        "operationId": "updateGoal",
+        "summary": "Edit a reading goal",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EditGoalInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {"$ref": "#/components/schemas/ApiStatus"},
+                    "data": {
+                      "anyOf": [
+                        {"$ref": "#/components/schemas/Goal"},
+                        {"$ref": "#/components/schemas/ValidationFields"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeGoal",
+        "summary": "Deactivate a reading goal",
+        "tags": ["Readers"],
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Domain outcome in status.code. Data and pagination are present when applicable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {"status": {"$ref": "#/components/schemas/ApiStatus"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/docs": {
       "get": {
         "operationId": "getSwaggerUi",
@@ -1423,6 +1717,109 @@
           "app_version": {"type": "string"}
         },
         "required": ["platform", "token"]
+      },
+      "ReadingProgress": {
+        "type": "object",
+        "properties": {
+          "progress_id": {"type": "string"},
+          "book_id": {"type": "string"},
+          "title": {"type": "string"},
+          "author": {"type": "string"},
+          "cover_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "progress_percent": {"type": "number"},
+          "current_page": {"type": "integer"},
+          "current_chapter": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+          "last_read_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["progress_id", "book_id"]
+      },
+      "ProgressInput": {
+        "type": "object",
+        "properties": {
+          "book_id": {"type": "string"},
+          "progress_percent": {"type": "number"},
+          "current_page": {"type": "integer"},
+          "current_chapter": {"type": "integer"},
+          "duration_seconds": {"type": "integer"},
+          "status": {"type": "string", "enum": ["reading", "finished", "abandoned"]}
+        },
+        "required": ["book_id"]
+      },
+      "ReadingStat": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "date": {"type": "string", "format": "date"},
+          "pages_read": {"type": "integer"},
+          "reading_time_minutes": {"type": "integer"},
+          "books_completed": {"type": "integer"}
+        },
+        "required": ["id", "date"]
+      },
+      "StatInput": {
+        "type": "object",
+        "properties": {
+          "date": {"type": "string", "format": "date"},
+          "pages_read": {"type": "integer"},
+          "reading_time_minutes": {"type": "integer"},
+          "books_completed": {"type": "integer"}
+        },
+        "required": ["date"]
+      },
+      "Achievement": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "description": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "icon_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "category": {"type": "string"},
+          "threshold": {"type": "integer"},
+          "unlocked": {"type": "boolean"},
+          "unlocked_at": {"anyOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]}
+        },
+        "required": ["id", "unlocked"]
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "type": {"type": "string", "enum": ["books", "minutes", "time", "pages"]},
+          "target_value": {"type": "integer"},
+          "current_value": {"type": "integer"},
+          "period_start": {"type": "string", "format": "date"},
+          "period_end": {"type": "string", "format": "date"},
+          "is_active": {"type": "boolean"}
+        },
+        "required": [
+          "id",
+          "type",
+          "target_value",
+          "current_value",
+          "period_start",
+          "period_end",
+          "is_active"
+        ]
+      },
+      "CreateGoalInput": {
+        "type": "object",
+        "properties": {
+          "type": {"type": "string", "enum": ["books", "minutes", "time", "pages"]},
+          "target_value": {"type": "integer"},
+          "period_start": {"type": "string", "format": "date"},
+          "period_end": {"type": "string", "format": "date"}
+        },
+        "required": ["type", "target_value", "period_start", "period_end"]
+      },
+      "EditGoalInput": {
+        "type": "object",
+        "properties": {
+          "type": {"type": "string", "enum": ["books", "minutes", "time", "pages"]},
+          "target_value": {"type": "integer"},
+          "period_start": {"type": "string", "format": "date"},
+          "period_end": {"type": "string", "format": "date"},
+          "is_active": {"type": "boolean"}
+        }
       },
       "BookDetails": {
         "type": "object",
