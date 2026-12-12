@@ -1,17 +1,39 @@
 # E-Library Backend
 
-Laravel Rust backend for the E-Library mobile app.
+Laravel Rust API for the E-Library mobile app. It handles accounts, book discovery and reviews, personal shelves, reading progress, loans, notifications, and signed media URLs.
 
-## Local development
+## Setup
 
-Install Rust 1.99+, Laravel CLI, and Docker Compose.
+Install the Laravel CLI and Docker Compose. To build or run the API on your machine, install Rust 1.99 or later.
+
+From the repository root, create `.env` and generate an application key on first setup.
 
 ```sh
 cp -n .env.example .env
 laravel key:generate
 ```
 
-Docker and local commands share one `.env` and `DATABASE_URL`. For host development, set `POSTGRES_HOST=localhost` in `.env`. Then start the database and run the API.
+Both run modes use the same `.env` and `DATABASE_URL`. URL-encode special characters in database credentials used in the URL.
+
+## Run with Docker Compose
+
+```sh
+docker compose up -d --build --wait
+```
+
+The example uses `POSTGRES_HOST=postgres` for Docker. Compose runs migrations at startup and publishes the API on port 8000 and PostgreSQL 19 on port 5432, both on all host interfaces. Use `EBOOK_HTTP_PORT` to change the published API port.
+
+To load a sample book and the verified local account `test@example.com` with password `password`, run the seeder.
+
+```sh
+docker compose exec api ebook-backend db:seed
+```
+
+PostgreSQL applies `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` when it initializes an empty volume. The current stack stores data in `postgres19_data`. Older volumes can be used for backup or export.
+
+## Run the API locally
+
+Set `POSTGRES_HOST=localhost` in `.env`, then start PostgreSQL and run the API.
 
 ```sh
 docker compose up -d --wait postgres
@@ -19,35 +41,34 @@ laravel migrate
 cargo run --locked
 ```
 
-The health check is at `http://127.0.0.1:8000/up`. Compose publishes the API on port 8000 and PostgreSQL 19 on port 5432, both on all host interfaces.
+## API reference
 
-Compose uses the `ebook-backend` project name and stores PostgreSQL 19 data in its `postgres19_data` volume. Volumes from earlier project names remain available for backup or export.
+- [Health check](http://localhost:8000/up)
+- [Swagger UI](http://localhost:8000/api/docs), which loads its assets from jsDelivr
+- [OpenAPI JSON](http://localhost:8000/api/openapi.json)
 
-Generate `APP_KEY` before starting the Compose stack and seeding the local database.
+API fields use `snake_case`. The Flutter client should refresh its bearer session when a response has HTTP 200 and `status.code` is `UNAUTHORIZED`. Update [openapi.json](openapi.json) when an endpoint changes.
+
+## Build and test
+
+With PostgreSQL running, use a dedicated test database URL. The test harness creates and refreshes databases using the `ebook_test` prefix. Adjust the example if you changed the database credentials.
 
 ```sh
-docker compose up -d --build --wait
-docker compose exec api ebook-backend db:seed
+cargo fmt --check
+cargo build --locked
+DATABASE_URL=postgres://ebook:ebook@localhost:5432/ebook_test cargo test --locked
 ```
 
-The local seeder adds a sample book and the verified account `test@example.com` with password `password`. Use `EBOOK_HTTP_PORT` to change the published API port. Compose connects the API to the `postgres` service.
+See [Repository Guidelines](AGENTS.md) for contribution conventions.
 
-```sh
-DATABASE_URL=postgres://ebook:ebook@127.0.0.1:5432/ebook_test cargo test --locked
-```
+## Optional integrations
 
-## API documentation
+### Cloudflare R2
 
-Open [Swagger UI](http://127.0.0.1:8000/api/docs) to browse and try endpoints. The UI loads Swagger assets from jsDelivr. For clients and tooling, fetch the [OpenAPI document](http://127.0.0.1:8000/api/openapi.json). Update [`openapi.json`](openapi.json) when you add or change an endpoint.
+Set `FILESYSTEM_DISK=s3`, `AWS_BUCKET`, `AWS_ENDPOINT`, and the bucket credentials `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.env`. Use `AWS_DEFAULT_REGION=auto` and `AWS_USE_PATH_STYLE_ENDPOINT=true`. [R2 configuration guide](https://developers.cloudflare.com/r2/get-started/s3/)
 
-## Cloudflare R2
+Downloads use signed URLs. Administrators upload directly to the signed URL using its returned method and headers. Use `chapter_id` to target an audio chapter.
 
-Set `FILESYSTEM_DISK=s3` in `.env` to use R2. Set `AWS_BUCKET` to your bucket name, `AWS_ENDPOINT` to your account's S3 API endpoint, and `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` to credentials scoped to that bucket. Use `AWS_DEFAULT_REGION=auto` and `AWS_USE_PATH_STYLE_ENDPOINT=true`. See the [Cloudflare R2 S3 setup](https://developers.cloudflare.com/r2/get-started/s3/).
+### Account email
 
-Book downloads use the private S3 disk. To upload, authenticate as an administrator and send the bytes directly to the returned URL using its method and headers. Audio uploads use `chapter_id` to select the target MP3.
-
-## Account email and Flutter
-
-Set `AUTH_LINKS_WEB_URL` to the client that handles verification and password-reset links. Set `AUTH_LINKS_MOBILE_SCHEME` to the app scheme with its `://` suffix for mobile reset links. Set `MAIL_MAILER=resend`, `MAIL_FROM_ADDRESS`, and `RESEND_API_KEY` to send real email.
-
-API responses use `snake_case`. Update Flutter readers that still expect camelCase before switching the app to this backend. Keep refresh handling for HTTP 200 with `status.code` set to `UNAUTHORIZED`.
+Local account emails are logged by default. Set `AUTH_LINKS_WEB_URL` for web verification and password resets, and `AUTH_LINKS_MOBILE_SCHEME` for mobile resets. Include the `://` suffix in the scheme. To send email through Resend, set `MAIL_MAILER=resend`, `MAIL_FROM_ADDRESS`, and `RESEND_API_KEY`.
