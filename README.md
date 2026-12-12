@@ -9,14 +9,19 @@ Install Rust 1.99+, Laravel CLI, and Docker Compose.
 ```sh
 cp -n .env.example .env
 laravel key:generate
+```
+
+Docker and local commands share one `.env` and `DATABASE_URL`. For host development, set `POSTGRES_HOST=localhost` in `.env`. Then start the database and run the API.
+
+```sh
 docker compose up -d --wait postgres
 laravel migrate
 cargo run --locked
 ```
 
-The health check is at `http://127.0.0.1:8000/up`. PostgreSQL 19 listens on `127.0.0.1:15432`.
+The health check is at `http://127.0.0.1:8000/up`. Compose publishes the API on port 8000 and PostgreSQL 19 on port 5432, both on all host interfaces.
 
-PostgreSQL 19 initializes a fresh Compose volume. The previous `postgres_data` volume remains available for backup or export.
+Compose uses the `ebook-backend` project name and stores PostgreSQL 19 data in its `postgres19_data` volume. Volumes from earlier project names remain available for backup or export.
 
 Generate `APP_KEY` before starting the Compose stack and seeding the local database.
 
@@ -25,10 +30,10 @@ docker compose up -d --build --wait
 docker compose exec api ebook-backend db:seed
 ```
 
-The local seeder adds a sample book and the verified account `test@example.com` with password `password`. Use `EBOOK_HTTP_PORT` or `EBOOK_POSTGRES_PORT` when a default host port is occupied. When running Cargo on the host, update `DATABASE_URL` to match a changed PostgreSQL port.
+The local seeder adds a sample book and the verified account `test@example.com` with password `password`. Use `EBOOK_HTTP_PORT` to change the published API port. Compose connects the API to the `postgres` service.
 
 ```sh
-DATABASE_URL=postgres://ebook:ebook@127.0.0.1:15432/ebook_test cargo test --locked
+DATABASE_URL=postgres://ebook:ebook@127.0.0.1:5432/ebook_test cargo test --locked
 ```
 
 ## API documentation
