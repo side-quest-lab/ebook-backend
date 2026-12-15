@@ -33,13 +33,15 @@ PostgreSQL applies `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` when 
 
 ## Run the API locally
 
-Set `POSTGRES_HOST=localhost` in `.env`, then start PostgreSQL and run the API.
+Set `POSTGRES_HOST=localhost` in `.env`, then start PostgreSQL and run the API. `laravel dev` uses npm to launch Cargo.
 
 ```sh
 docker compose up -d --wait postgres
 laravel migrate
-cargo run --locked
+laravel dev
 ```
+
+If npm is unavailable, run `cargo run --locked` to start the API directly.
 
 ## API reference
 
