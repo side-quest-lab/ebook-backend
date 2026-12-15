@@ -6,9 +6,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::auth::BearerSessions;
-use super::catalog::{list_json, one_json};
-use super::envelope::ApiResponse;
-use super::users::lock_user;
+use super::envelope::{ApiResponse, list_json, one_json};
 use crate::models::User;
 
 pub(super) fn routes(route: &mut Router) {
@@ -126,7 +124,7 @@ async fn update_preference(
     Valid(input): Valid<Preference>,
 ) -> laravel::Result<ApiResponse> {
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         one_json(
             tx.query(
                 "INSERT INTO notification_preferences AS p (user_id, type, enabled) VALUES ($1, $2, $3)

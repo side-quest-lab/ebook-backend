@@ -3,10 +3,11 @@ use laravel::db;
 use laravel::prelude::*;
 use laravel::validation::{Valid, Validate};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::auth::BearerSessions;
-use super::envelope::ApiResponse;
+use super::envelope::{ApiResponse, list_json, one_json, page_response};
+use super::query::{Page, query_text};
 use crate::models::User;
 
 pub(super) fn routes(route: &mut Router) {
@@ -55,21 +56,6 @@ struct Filters {
 #[laravel::query]
 struct Search {
     q: Option<String>,
-}
-
-#[laravel::query]
-pub(super) struct Page {
-    pub(super) limit: Option<i64>,
-    pub(super) offset: Option<i64>,
-}
-
-impl Page {
-    pub(super) fn bounds(self) -> (i64, i64) {
-        (
-            self.limit.unwrap_or(20).clamp(1, 100),
-            self.offset.unwrap_or_default().max(0),
-        )
-    }
 }
 
 async fn search(Query(filters): Query<Filters>) -> laravel::Result<ApiResponse> {
@@ -135,33 +121,6 @@ async fn list(filters: Filters, mode: &str, similar: Option<String>) -> laravel:
         .await?
         .expect("aggregate query always returns a row");
     page_response(row, limit, offset)
-}
-
-pub(super) fn query_text(value: Option<&str>) -> Option<&str> {
-    value.map(str::trim).filter(|value| !value.is_empty())
-}
-
-pub(super) fn page_response(row: db::Row, limit: i64, offset: i64) -> laravel::Result<ApiResponse> {
-    Ok(ApiResponse::with_meta(
-        row.try_get("data")?,
-        json!({"total": row.try_get::<i64>("total")?, "limit": limit, "offset": offset}),
-    ))
-}
-
-pub(super) async fn list_json(query: db::Query<'_>) -> laravel::Result<ApiResponse> {
-    let rows = query.select().await?;
-    let data = rows
-        .iter()
-        .map(|row| row.try_get("data"))
-        .collect::<laravel::Result<Vec<Value>>>()?;
-    Ok(ApiResponse::success(Value::Array(data)))
-}
-
-pub(super) async fn one_json(query: db::Query<'_>, missing: &str) -> laravel::Result<ApiResponse> {
-    match query.select_one().await? {
-        Some(row) => Ok(ApiResponse::success(row.try_get::<Value>("data")?)),
-        None => Ok(ApiResponse::error("NOT_FOUND", missing)),
-    }
 }
 
 async fn suggestions(Query(search): Query<Search>) -> laravel::Result<ApiResponse> {

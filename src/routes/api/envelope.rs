@@ -1,8 +1,9 @@
+use laravel::db;
 use laravel::http::header::CACHE_CONTROL;
 use laravel::http::{IntoResponse, Response, StatusCode};
 use laravel::prelude::Json;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 #[derive(Serialize)]
 pub(super) struct ApiResponse {
@@ -45,6 +46,29 @@ impl ApiResponse {
             data,
             meta,
         }
+    }
+}
+
+pub(super) fn page_response(row: db::Row, limit: i64, offset: i64) -> laravel::Result<ApiResponse> {
+    Ok(ApiResponse::with_meta(
+        row.try_get("data")?,
+        json!({"total": row.try_get::<i64>("total")?, "limit": limit, "offset": offset}),
+    ))
+}
+
+pub(super) async fn list_json(query: db::Query<'_>) -> laravel::Result<ApiResponse> {
+    let rows = query.select().await?;
+    let data = rows
+        .iter()
+        .map(|row| row.try_get("data"))
+        .collect::<laravel::Result<Vec<Value>>>()?;
+    Ok(ApiResponse::success(Value::Array(data)))
+}
+
+pub(super) async fn one_json(query: db::Query<'_>, missing: &str) -> laravel::Result<ApiResponse> {
+    match query.select_one().await? {
+        Some(row) => Ok(ApiResponse::success(row.try_get::<Value>("data")?)),
+        None => Ok(ApiResponse::error("NOT_FOUND", missing)),
     }
 }
 

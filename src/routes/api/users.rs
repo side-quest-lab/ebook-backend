@@ -8,8 +8,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::auth::BearerSessions;
-use super::catalog::{list_json, one_json, page_response, query_text};
-use super::envelope::ApiResponse;
+use super::envelope::{ApiResponse, list_json, one_json, page_response};
+use super::query::query_text;
 use crate::models::User;
 
 pub(super) fn routes(route: &mut Router) {
@@ -146,7 +146,7 @@ async fn add_shelf(
     Valid(input): Valid<ShelfInput>,
 ) -> laravel::Result<ApiResponse> {
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         let inserted = tx
             .query(
                 "INSERT INTO user_library (user_id, book_id, shelf_type)
@@ -204,7 +204,7 @@ async fn replace_shelves(
         ));
     }
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         let book = tx
             .query("SELECT id FROM books WHERE id = $1 FOR KEY SHARE")
             .bind(&book_id)
@@ -250,7 +250,7 @@ async fn remove_shelf(
     Query(filter): Query<LibraryFilter>,
 ) -> laravel::Result<ApiResponse> {
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         tx.query(
             "DELETE FROM user_library WHERE user_id = $1 AND book_id = $2 AND ($3::text IS NULL OR shelf_type = $3)",
         )
@@ -262,14 +262,6 @@ async fn remove_shelf(
         Ok(ApiResponse::success(Value::Null))
     })
     .await
-}
-
-pub(super) async fn lock_user(tx: &mut db::Transaction<'_>, user_id: u64) -> laravel::Result<()> {
-    tx.query("SELECT id FROM users WHERE id = $1 FOR UPDATE")
-        .bind(user_id as i64)
-        .select_one()
-        .await?;
-    Ok(())
 }
 
 #[derive(Deserialize, Validate)]

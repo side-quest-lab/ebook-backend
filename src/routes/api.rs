@@ -4,6 +4,7 @@ mod catalog;
 pub(crate) mod envelope;
 mod media;
 mod notifications;
+mod query;
 mod users;
 
 use laravel::http::header::CONTENT_TYPE;

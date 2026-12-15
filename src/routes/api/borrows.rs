@@ -5,10 +5,9 @@ use laravel::validation::Validate;
 use serde::Deserialize;
 
 use super::auth::BearerSessions;
-use super::catalog::{list_json, one_json, page_response, query_text};
-use super::envelope::ApiResponse;
+use super::envelope::{ApiResponse, list_json, one_json, page_response};
 use super::notifications;
-use super::users::lock_user;
+use super::query::query_text;
 use crate::models::User;
 
 pub(super) fn routes(route: &mut Router) {
@@ -116,7 +115,7 @@ async fn checkout(
     let format = input.format_type.to_ascii_lowercase();
     let physical = format == "physical";
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         let limits = tx.query(LIMITS).bind(user.id as i64).select_one().await?
             .expect("an authenticated user has a membership tier");
         let (format_count, format_cap) = if physical {
@@ -169,7 +168,7 @@ async fn return_book(
     Params(id): Params<String>,
 ) -> laravel::Result<ApiResponse> {
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         let updated = tx
             .query(
                 "UPDATE borrows SET status = 'returned', returned_at = now()
@@ -203,7 +202,7 @@ async fn return_book(
 
 async fn renew(Authenticated(user): Authenticated<User>, Params(id): Params<String>) -> laravel::Result<ApiResponse> {
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         let updated = tx
             .query(
                 "UPDATE borrows b SET renewal_count = b.renewal_count + 1,

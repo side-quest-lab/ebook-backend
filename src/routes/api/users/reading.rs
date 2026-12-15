@@ -5,9 +5,9 @@ use laravel::validation::Validate;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::{User, lock_user};
-use crate::routes::api::catalog::{Page, list_json, one_json, page_response};
-use crate::routes::api::envelope::ApiResponse;
+use crate::models::User;
+use crate::routes::api::envelope::{ApiResponse, list_json, one_json, page_response};
+use crate::routes::api::query::Page;
 
 pub(super) fn routes(route: &mut Router) {
     route.get("/continue-reading", continuing);
@@ -240,7 +240,7 @@ async fn create_goal(
         ));
     }
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         let row = tx
             .query(
                 "INSERT INTO reading_goals (user_id, type, target_value, period_start, period_end)
@@ -270,7 +270,7 @@ async fn edit_goal(
         return Ok(ApiResponse::error("VALIDATION_ERROR", "Invalid goal type"));
     }
     db::transaction(async move |tx| {
-        lock_user(tx, user.id).await?;
+        user.lock_for_update(tx).await?;
         let current = tx
             .query("SELECT type, period_start, period_end FROM reading_goals WHERE id = $1 AND user_id = $2")
             .bind(&id)
