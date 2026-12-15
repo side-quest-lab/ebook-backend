@@ -23,11 +23,19 @@ docker compose up -d --build --wait
 
 The example uses `POSTGRES_HOST=postgres` for Docker. Compose runs migrations at startup and publishes the API on port 8000 and PostgreSQL 19 on port 5432, both on all host interfaces. Use `EBOOK_HTTP_PORT` to change the published API port.
 
-To load a sample book and the verified local account `test@example.com` with password `password`, run the seeder.
+To load the sample catalog and the verified demo account `test@example.com` with password `password`, run the seeder. It runs only with `APP_ENV=local`. Reruns add missing sample records and preserve existing rows.
 
 ```sh
 docker compose exec api ebook-backend db:seed
 ```
+
+The catalog uses real titles, covers, and edition ISBNs from Project Gutenberg. The physical copies are local lending fixtures.
+
+- [Alice's Adventures in Wonderland](https://www.gutenberg.org/ebooks/11) · [PDF](https://www.gutenberg.org/files/11/old/old/alice30.pdf) · [LibriVox audiobook](https://librivox.org/200)
+- [The Wonderful Wizard of Oz](https://www.gutenberg.org/ebooks/43936)
+- [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342)
+
+PDF and audio delivery tests require media files in your configured R2 bucket.
 
 PostgreSQL applies `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` when it initializes an empty volume. The current stack stores data in `postgres19_data`. Older volumes can be used for backup or export.
 
@@ -38,6 +46,7 @@ Set `POSTGRES_HOST=localhost` in `.env`, then start PostgreSQL and run the API. 
 ```sh
 docker compose up -d --wait postgres
 laravel migrate
+laravel db:seed
 laravel dev
 ```
 
