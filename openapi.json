@@ -2392,8 +2392,8 @@
         "properties": {
           "first_name": {"type": "string"},
           "last_name": {"type": "string"},
-          "bio": {"type": "string"},
-          "phone": {"type": "string"},
+          "bio": {"type": ["string", "null"], "description": "Send null or blank text to clear. Omit to keep the current value."},
+          "phone": {"type": ["string", "null"], "description": "Send null or blank text to clear. Omit to keep the current value."},
           "favorite_genres": {"type": "array", "items": {"type": "string"}}
         }
       },

@@ -3,7 +3,7 @@ mod reading;
 use laravel::auth::{Authenticate, Authenticated};
 use laravel::db;
 use laravel::prelude::*;
-use laravel::validation::{Valid, Validate};
+use laravel::validation::{Sometimes, Valid, Validate};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -54,8 +54,8 @@ async fn profile(Authenticated(user): Authenticated<User>) -> laravel::Result<Ap
     .await
 }
 
-#[derive(Deserialize, Validate)]
-#[validate(anyone)]
+#[laravel::input]
+#[validate(authenticated)]
 struct ProfileInput {
     #[serde(alias = "firstName")]
     #[validate(max_length(100))]
@@ -64,9 +64,9 @@ struct ProfileInput {
     #[validate(max_length(100))]
     last_name: Option<String>,
     #[validate(max_length(4000))]
-    bio: Option<String>,
+    bio: Sometimes<Option<String>>,
     #[validate(max_length(50))]
-    phone: Option<String>,
+    phone: Sometimes<Option<String>>,
     #[serde(alias = "favoriteGenres")]
     #[validate(max_items(50))]
     favorite_genres: Option<Vec<String>>,
@@ -81,14 +81,17 @@ async fn update_profile(
         tx.query(
             "UPDATE users SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name),
                 name = concat_ws(' ', COALESCE($2, first_name), COALESCE($3, last_name)),
-                bio = COALESCE($4, bio), phone = COALESCE($5, phone),
-                favorite_genres = COALESCE($6, favorite_genres), updated_at = now() WHERE id = $1",
+                bio = CASE WHEN $4 THEN bio ELSE $5 END,
+                phone = CASE WHEN $6 THEN phone ELSE $7 END,
+                favorite_genres = COALESCE($8, favorite_genres), updated_at = now() WHERE id = $1",
         )
         .bind(user.id as i64)
         .bind(input.first_name)
         .bind(input.last_name)
-        .bind(input.bio)
-        .bind(input.phone)
+        .bind(input.bio.is_missing())
+        .bind(input.bio.present().and_then(Option::as_deref))
+        .bind(input.phone.is_missing())
+        .bind(input.phone.present().and_then(Option::as_deref))
         .bind(favorite_genres)
         .statement()
         .await?;

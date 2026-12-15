@@ -2,6 +2,7 @@ use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn ping_uses_the_flutter_response_envelope(app: Application) {
+    app.travel_to("2026-12-01T00:00:00.123Z".parse::<laravel::time::Timestamp>().unwrap());
     let response = app.get("/api/ping").await;
     response.assert_ok();
     let body = response.json();
@@ -15,7 +16,7 @@ async fn ping_uses_the_flutter_response_envelope(app: Application) {
             .parse::<laravel::str::Uuid>()
             .is_ok()
     );
-    assert!(body["status"]["request_time"].as_u64().unwrap() >= 1_700_000_000_000);
+    assert_eq!(body["status"]["request_time"], 1_796_083_200_123_i64);
     assert!(body.get("meta").is_none());
 }
 

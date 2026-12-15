@@ -1,5 +1,3 @@
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use laravel::http::header::CACHE_CONTROL;
 use laravel::http::{IntoResponse, Response, StatusCode};
 use laravel::prelude::Json;
@@ -20,7 +18,7 @@ struct ApiStatus {
     code: &'static str,
     message: String,
     request_id: String,
-    request_time: u128,
+    request_time: i64,
 }
 
 impl ApiResponse {
@@ -42,10 +40,7 @@ impl ApiResponse {
                 code,
                 message: message.into(),
                 request_id: laravel::str::uuid().to_string(),
-                request_time: SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap_or_default()
-                    .as_millis(),
+                request_time: laravel::now().timestamp().as_millisecond(),
             },
             data,
             meta,
@@ -103,7 +98,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    #[test]
+    #[laravel::test(app = crate::testing::create)]
     fn preserves_flutter_pagination_and_validation_fields() {
         let page = ApiResponse::new(
             "SUCCESS",

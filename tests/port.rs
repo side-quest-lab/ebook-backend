@@ -275,6 +275,46 @@ async fn discovery_library_and_reading_stats_work_together(app: Application) {
 }
 
 #[laravel::test]
+async fn profile_patch_clears_explicit_nulls_and_preserves_omitted_fields(app: Application) {
+    let url = "/api/users/profile";
+    let anonymous = app.patch(url).json(json!({"bio": null})).await.json();
+    assert_eq!(anonymous["status"]["code"], "UNAUTHORIZED");
+
+    let auth = register(&app, "profile@example.test").await;
+    let invalid = app
+        .patch(url)
+        .header("Authorization", &auth)
+        .json(json!({"phone": "1".repeat(51)}))
+        .await
+        .json();
+    assert_eq!(invalid["status"]["code"], "VALIDATION_ERROR");
+    assert!(invalid["data"]["phone"].is_string());
+
+    let updated = success(
+        app.patch(url)
+            .header("Authorization", &auth)
+            .json(json!({"bio": "Reader", "phone": "123"}))
+            .await
+            .json(),
+    );
+    assert_eq!(updated["bio"], "Reader");
+    assert_eq!(updated["phone"], "123");
+
+    for (input, expected_phone) in [
+        (json!({"bio": null}), json!("123")),
+        (json!({"phone": " "}), Value::Null),
+    ] {
+        let updated = success(app.patch(url).header("Authorization", &auth).json(input).await.json());
+        assert_eq!(updated["bio"], Value::Null);
+        assert_eq!(updated["phone"], expected_phone);
+    }
+
+    let profile = success(app.get(url).header("Authorization", &auth).await.json());
+    assert_eq!(profile["bio"], Value::Null);
+    assert_eq!(profile["phone"], Value::Null);
+}
+
+#[laravel::test]
 async fn checkout_respects_limits_and_notification_preferences(app: Application) {
     catalog_fixtures(&app).await;
     let first = register(&app, "first@example.test").await;
